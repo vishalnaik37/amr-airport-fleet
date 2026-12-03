@@ -1,0 +1,41 @@
+"""Whole fleet in one command: LiDAR mergers + shared map + Nav2 per robot + RViz + Open-RMF core + fleet adapter.
+
+Start Isaac Sim first, then:
+  ros2 launch amr_fleet_bringup fleet_bringup.launch.py robots:=iw_hub_1     # robots present in the scene
+  ros2 launch amr_fleet_bringup fleet_bringup.launch.py                      # all 40 in robots.yaml
+  ros2 launch amr_fleet_bringup fleet_bringup.launch.py rviz:=false map:=/path/to/airport.yaml
+
+Then send work:
+  ros2 run amr_fleet_tasks dispatch_bag_run --type departure --stand B2
+  ros2 run amr_fleet_tasks flight_scheduler
+"""
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    nav = get_package_share_directory('amr_navigation')
+    here = get_package_share_directory('amr_fleet_bringup')
+    L = LaunchConfiguration
+    return LaunchDescription([
+        DeclareLaunchArgument('robots', default_value='all', description="'all' or comma-separated robot names"),
+        DeclareLaunchArgument('map', default_value=os.path.join(nav, 'maps', 'airport.yaml')),
+        DeclareLaunchArgument('keepout_mask', default_value=os.path.join(nav, 'maps', 'keepout_mask.yaml')),
+        DeclareLaunchArgument('rviz', default_value='true'),
+        DeclareLaunchArgument('navigation', default_value='true',
+                              description='start the mergers and Nav2 (false: only RMF + adapter)'),
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(nav, 'launch', 'fleet.launch.py')),
+                                 launch_arguments={'robots': L('robots'), 'map': L('map'), 'rviz': L('rviz'),
+                                                   'keepout_mask': L('keepout_mask')}.items(),
+                                 condition=IfCondition(L('navigation'))),
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(here, 'launch', 'rmf_core.launch.py'))),
+        Node(package='amr_fleet_adapter', executable='fleet_adapter', name='iw_hub_fleet_adapter', output='screen',
+             arguments=['--robots', L('robots')]),
+    ])

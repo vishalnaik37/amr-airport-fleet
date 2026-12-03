@@ -1,0 +1,294 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<robot name="iw_hub">
+  <joint name="iw_hub_1/base_link_to_chassis" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="iw_hub_1/base_link" />
+    <child link="iw_hub_1/chassis" />
+  </joint>
+  <link name="iw_hub_1/base_link" />
+  <joint name="iw_hub_1/left_caster_joint" type="continuous">
+    <origin xyz="-0.0272229 -0.0000003 -0.08532 " rpy="0.0000002 0.0157886 -0.0001195" />
+    <parent link="iw_hub_1/left_swivel" />
+    <child link="iw_hub_1/left_caster" />
+    <axis xyz="0. 1. 0." />
+  </joint>
+  <joint name="iw_hub_1/left_swivel_joint" type="continuous">
+    <origin xyz="-0.6500118 0.0934576 0.0749707" rpy="-0.0000004 -0.0001308 -0.000117 " />
+    <parent link="iw_hub_1/chassis" />
+    <child link="iw_hub_1/left_swivel" />
+    <axis xyz="0. 0. 1." />
+  </joint>
+  <joint name="iw_hub_1/left_wheel_joint" type="continuous">
+    <origin xyz="-0.0000123 0.2896284 -0. " rpy="-0.0000001 0.0136911 0.000042 " />
+    <parent link="iw_hub_1/chassis" />
+    <child link="iw_hub_1/left_wheel" />
+    <axis xyz="0. 1. 0." />
+  </joint>
+  <joint name="iw_hub_1/lift_joint" type="prismatic">
+    <origin xyz="-0. 0.0000015 0.094 " rpy="-0. 0. -0." />
+    <parent link="iw_hub_1/chassis" />
+    <child link="iw_hub_1/lift" />
+    <axis xyz="0. 0. 1." />
+    <limit lower="0." upper="0.04" effort="10000000." velocity="1000000." />
+  </joint>
+  <joint name="iw_hub_1/right_caster_joint" type="continuous">
+    <origin xyz="-0.0272227 -0.0000004 -0.08532 " rpy="0.0000002 0.015819 -0.0001215" />
+    <parent link="iw_hub_1/right_swivel" />
+    <child link="iw_hub_1/right_caster" />
+    <axis xyz="0. 1. 0." />
+  </joint>
+  <joint name="iw_hub_1/right_swivel_joint" type="continuous">
+    <origin xyz="-0.6500041 -0.0935007 0.0749708" rpy="-0.0000004 -0.0001318 -0.0001177" />
+    <parent link="iw_hub_1/chassis" />
+    <child link="iw_hub_1/right_swivel" />
+    <axis xyz="0. 0. 1." />
+  </joint>
+  <joint name="iw_hub_1/right_wheel_joint" type="continuous">
+    <origin xyz="0.0000121 -0.2896334 0. " rpy="-0.0000001 0.0137078 0.0000419" />
+    <parent link="iw_hub_1/chassis" />
+    <child link="iw_hub_1/right_wheel" />
+    <axis xyz="0. 1. 0." />
+  </joint>
+  <joint name="joint_iw_hub_1/chassis-iw_hub_1/Imu_Sensor" type="fixed">
+    <origin xyz="0.3150412 0.0831635 0.054942 " rpy="0. 0. 0." />
+    <parent link="iw_hub_1/chassis" />
+    <child link="iw_hub_1/Imu_Sensor" />
+  </joint>
+  <joint name="joint_iw_hub_1/chassis-iw_hub_1/camera_left" type="fixed">
+    <origin xyz="0.3150412 0.0831635 0.054942 " rpy="1.5707964 0. -1.5707964" />
+    <parent link="iw_hub_1/chassis" />
+    <child link="iw_hub_1/camera_left" />
+  </joint>
+  <joint name="joint_iw_hub_1/chassis-iw_hub_1/camera_right" type="fixed">
+    <origin xyz="0.3150412 -0.0668366 0.054942 " rpy="1.5707964 0. -1.5707964" />
+    <parent link="iw_hub_1/chassis" />
+    <child link="iw_hub_1/camera_right" />
+  </joint>
+  <link name="iw_hub_1/Imu_Sensor" />
+  <link name="iw_hub_1/camera_left" />
+  <link name="iw_hub_1/camera_right" />
+  <link name="iw_hub_1/chassis">
+    <inertial>
+      <origin xyz="0. 0. 0." rpy="0. 0. 0." />
+      <mass value="30." />
+      <inertia ixx="1.1730559" ixy="0." ixz="0." iyy="7.5598087" iyz="0." izz="8.4992523" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.32008 0. 0.00482" rpy="0. 0. 0." />
+      <geometry>
+        <box size="1.42 0.65 0.1 " />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.32906 0. 0.09371" rpy="0. 0. 0." />
+      <geometry>
+        <box size="1.15 0.65 0.1 " />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="0. 0.083 0. " rpy="-0.0000002 0. 0. " />
+      <geometry>
+        <mesh filename="package://amr_description/urdf/meshes/iw_hub_1/Mesh.obj" scale="1. 1. 1." />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.3289151 0.2388123 0.059865 " rpy="0. 0. 0." />
+      <geometry>
+        <mesh filename="package://amr_description/urdf/meshes/Lidar_Front_iw_hub_1/RPLidar_mesh.obj" scale="1. 1. 1." />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.9708213 -0.245946 0.059865 " rpy="0. 0. 3.1415927" />
+      <geometry>
+        <mesh filename="package://amr_description/urdf/meshes/Lidar_Rear_iw_hub_1/RPLidar_mesh.obj" scale="1. 1. 1." />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.3036491 -0.0497117 0.0516657" rpy="-1.5707964 0. -1.5707964" />
+      <geometry>
+        <mesh filename="package://amr_description/urdf/meshes/meshes_Case_iw_hub_1/Case.obj" scale="1. 1. 1." />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.3037412 0.0661335 0.054942 " rpy="1.5707964 0. 1.5707964" />
+      <geometry>
+        <mesh filename="package://amr_description/urdf/meshes/meshes_Lenses_iw_hub_1/Lenses.obj" scale="1. 1. 1." />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="-0.32008 0. 0.00482" rpy="0. 0. 0." />
+      <geometry>
+        <box size="1.42 0.65 0.1 " />
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.32906 0. 0.09371" rpy="0. 0. 0." />
+      <geometry>
+        <box size="1.15 0.65 0.1 " />
+      </geometry>
+    </collision>
+  </link>
+  <link name="iw_hub_1/left_caster">
+    <inertial>
+      <origin xyz="0. 0. 0." rpy="0. 0. 0." />
+      <mass value="1." />
+      <inertia ixx="0.00196" ixy="0." ixz="0." iyy="0.00196" iyz="0." izz="0.00196" />
+    </inertial>
+    <visual>
+      <origin xyz="0.0000001 -0.0000013 0. " rpy="0. -0. -0." />
+      <geometry>
+        <sphere radius="0.07" />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.0000001 -0.0000013 0. " rpy="1.5707964 0. -1.5707961" />
+      <geometry>
+        <mesh filename="package://amr_description/urdf/meshes/iw_hub_1/STR_Inner_Left_Wheel.obj" scale="1. 1. 1." />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.0000001 -0.0000013 0. " rpy="0. -0. -0." />
+      <geometry>
+        <sphere radius="0.07" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="iw_hub_1/left_swivel">
+    <inertial>
+      <origin xyz="0. 0. 0." rpy="0. 0. 0." />
+      <mass value="0.5" />
+      <inertia ixx="0.0008333" ixy="0." ixz="0." iyy="0.0008333" iyz="0." izz="0.0008333" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.0272201 -0.0000016 -0.05232 " rpy="1.5707964 0. -1.570796 " />
+      <geometry>
+        <mesh filename="package://amr_description/urdf/meshes/iw_hub_1/STR_Left_Swivel.obj" scale="1. 1. 1." />
+      </geometry>
+    </visual>
+  </link>
+  <link name="iw_hub_1/left_wheel">
+    <inertial>
+      <origin xyz="0. 0. 0." rpy="0. 0. 0." />
+      <mass value="3." />
+      <inertia ixx="0.005425" ixy="0." ixz="0." iyy="0.0096" iyz="0." izz="0.005425" />
+    </inertial>
+    <visual>
+      <origin xyz="0.0000001 0.0000014 -0.0000001" rpy="1.570796 0. 0.0000001" />
+      <geometry>
+        <cylinder radius="0.08" length="0.0499999" />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.0000023 -0.0015986 -0.0000015" rpy="-0.0000002 0. 0.0000001" />
+      <geometry>
+        <mesh filename="package://amr_description/urdf/meshes/iw_hub_1/Mesh_002.obj" scale="1. 1. 1." />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.0000001 0.0000014 -0.0000001" rpy="1.570796 0. 0.0000001" />
+      <geometry>
+        <cylinder radius="0.08" length="0.0499999" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="iw_hub_1/lift">
+    <inertial>
+      <origin xyz="0. 0. 0." rpy="0. 0. 0." />
+      <mass value="10." />
+      <inertia ixx="0.4348404" ixy="0." ixz="0." iyy="1.6565353" iyz="0." izz="1.9258612" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.2558997 -0.0000015 0.0282792" rpy="0. 0. 0." />
+      <geometry>
+        <box size="1.01 0.65 0.05" />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="0. 0.0829985 -0.094 " rpy="-0.0000002 0. 0. " />
+      <geometry>
+        <mesh filename="package://amr_description/urdf/meshes/iw_hub_1/Mesh_012.obj" scale="1. 1. 1." />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="-0.2558997 -0.0000015 0.0282792" rpy="0. 0. 0." />
+      <geometry>
+        <box size="1.01 0.65 0.05" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="iw_hub_1/right_caster">
+    <inertial>
+      <origin xyz="0. 0. 0." rpy="0. 0. 0." />
+      <mass value="1." />
+      <inertia ixx="0.00196" ixy="0." ixz="0." iyy="0.00196" iyz="0." izz="0.00196" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.0000001 -0.0000029 -0. " rpy="-0. -0. 0." />
+      <geometry>
+        <sphere radius="0.07" />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.0000001 -0.0000029 -0. " rpy="1.5707964 -0. -1.5707961" />
+      <geometry>
+        <mesh filename="package://amr_description/urdf/meshes/iw_hub_1/STR_Inner_Right_Wheel.obj" scale="1. 1. 1." />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="-0.0000001 -0.0000029 -0. " rpy="-0. -0. 0." />
+      <geometry>
+        <sphere radius="0.07" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="iw_hub_1/right_swivel">
+    <inertial>
+      <origin xyz="0. 0. 0." rpy="0. 0. 0." />
+      <mass value="0.5" />
+      <inertia ixx="0.0008333" ixy="0." ixz="0." iyy="0.0008333" iyz="0." izz="0.0008333" />
+    </inertial>
+    <visual>
+      <origin xyz="-0.02722 -0.0000032 -0.05232 " rpy="1.5707964 -0. -1.5707961" />
+      <geometry>
+        <mesh filename="package://amr_description/urdf/meshes/iw_hub_1/STR_Right_Swivel.obj" scale="1. 1. 1." />
+      </geometry>
+    </visual>
+  </link>
+  <link name="iw_hub_1/right_wheel">
+    <inertial>
+      <origin xyz="0. 0. 0." rpy="0. 0. 0." />
+      <mass value="3." />
+      <inertia ixx="0.005425" ixy="0." ixz="0." iyy="0.0096" iyz="0." izz="0.005425" />
+    </inertial>
+    <visual>
+      <origin xyz="0. 0.0000034 0. " rpy="1.5707964 -0. 0. " />
+      <geometry>
+        <cylinder radius="0.08" length="0.05" />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.0000023 0.0016034 -0.0000015" rpy="-0.0000002 -0. 0. " />
+      <geometry>
+        <mesh filename="package://amr_description/urdf/meshes/iw_hub_1/Mesh_005.obj" scale="1. 1. 1." />
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0. 0.0000034 0. " rpy="1.5707964 -0. 0. " />
+      <geometry>
+        <cylinder radius="0.08" length="0.05" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="front_2d_lidar_iw_1" />
+  <joint name="iw_hub_1/front_2d_lidar_iw_1_joint" type="fixed">
+    <origin xyz="0.3289152 0.2388123 0.08036499" rpy="0 0 0" />
+    <parent link="iw_hub_1/chassis" />
+    <child link="front_2d_lidar_iw_1" />
+  </joint>
+  <link name="back_2d_lidar_iw_1" />
+  <joint name="iw_hub_1/back_2d_lidar_iw_1_joint" type="fixed">
+    <origin xyz="-0.9708213 -0.245946 0.08036499" rpy="0 0 3.141593" />
+    <parent link="iw_hub_1/chassis" />
+    <child link="back_2d_lidar_iw_1" />
+  </joint>
+</robot>

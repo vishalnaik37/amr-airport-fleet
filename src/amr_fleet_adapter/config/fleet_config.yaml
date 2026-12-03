@@ -1,0 +1,59 @@
+# Open-RMF fleet configuration for the iw_hub fleet (EasyFullControl, rmf_fleet_adapter 2.7 / Jazzy).
+# The robots are NOT listed here: the adapter adds one entry per robot in amr_navigation/config/robots.yaml
+# (charger = its parking bay park_<id> in the nav graph) and writes the merged file before starting.
+rmf_fleet:
+  name: "iw_hub_fleet"
+  limits:
+    linear: [0.6, 0.75]        # velocity (m/s), acceleration (m/s^2): matches Nav2's velocity smoother limits
+    angular: [0.5, 1.0]        # rad/s, rad/s^2
+  profile:
+    footprint: 1.1             # m: radius around base_link covering the 1.43 x 0.66 m body (0.41 ahead, 1.02 behind)
+    vicinity: 1.5              # m: other robots inside this radius count as a conflict
+  reversible: false            # one-way lanes; Nav2 is configured without reversing
+  battery_system:
+    voltage: 24.0
+    capacity: 40.0
+    charging_current: 10.0
+  mechanical_system:
+    mass: 80.0
+    moment_of_inertia: 20.0
+    friction_coefficient: 0.22
+  ambient_system:
+    power: 20.0
+  tool_system:
+    power: 0.0
+  recharge_threshold: 0.20     # go to the charger at 20 % (simulated battery, see battery_sim below)
+  recharge_soc: 1.0
+  retreat_to_charger_interval: 10.0   # s between checks whether an idle robot should go and charge
+  publish_fleet_state: 10.0
+  robot_state_update_frequency: 10.0
+  account_for_battery_drain: true
+  task_capabilities:
+    loop: true
+    delivery: false
+  actions: ["load", "unload"]  # perform_action categories used by amr_fleet_tasks bag runs
+  finishing_request: "park"    # idle robots return to their bay
+  responsive_wait: false
+  max_delay: 45.0              # s a robot may run late before RMF re-plans (Isaac Sim can lag)
+
+# Adapter options (not read by Open-RMF)
+adapter:
+  map_name: "L1"               # level name in nav_graphs/0.yaml
+  max_merge_waypoint_distance: 0.5
+  max_merge_lane_distance: 1.0
+  goal_tolerance: 0.5          # m: a Nav2 goal counts as reached within this distance (AMCL pose)
+  max_pose_covariance: 2.0     # hold the pose in RMF while AMCL's x variance exceeds this (m^2, sigma ~1.4 m);
+                               # commands still finish from Nav2's result
+  nav_retries: 3               # re-send an aborted Nav2 goal this many times before leaving it to RMF
+  action_durations:            # s of simulated crew work per perform_action category
+    load: 20.0
+    unload: 20.0
+  lift_heights:                # /iwhub_lift_<id> (std_msgs/Float64, metres) at the end of each action
+    load: 0.04                 # bags on board: lift up
+    unload: 0.0                # bags off: lift down
+  battery_sim:                 # the Isaac Sim robot has no battery; this model gives RMF a state of charge
+    initial_soc: 1.0
+    drain_per_metre: 0.0015
+    drain_per_second: 0.00002
+    charge_per_second: 0.002
+    charger_radius: 0.6        # m from park_<id> that counts as "on the charger"

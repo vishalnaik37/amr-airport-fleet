@@ -1,0 +1,38 @@
+# Airside layout for the Open-RMF nav graph, in Isaac Sim world coordinates (metres) = the aligned airport map frame.
+# generate_nav_graph.py turns this + amr_navigation/config/robots.yaml into nav_graphs/0.yaml:
+#
+#   ros2 run amr_rmf_maps generate_nav_graph.py            # writes src/amr_rmf_maps/nav_graphs/0.yaml
+#
+# Positions follow scene/merge_airport.usd: terminal north face at y ~ 27, aircraft at y 62..100. The scene is not
+# final, so treat these as placeholders and regenerate the graph when it changes.
+#
+#           Lane 2  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<  (y 38, west)
+#   west    ^      stands: down lane from Lane 1, crossing Lane 2, to <stand>_load; <stand>_exit, up lane to Lane 2    v  east
+#   loop    ^                        cross-overs: Lane 2 -> Lane 1                                                    v  loop
+#           Lane 1  >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  (y 33, east)
+#                   make-up docks / reclaim docks on short spurs (y 29.5)          parking spine -> 40 bays (robots.yaml)
+
+level: L1
+building_name: airport
+
+lane1_y: 33.0          # one-way east, next to the terminal
+lane2_y: 38.0          # one-way west, next to the stands
+west_x: -90.0          # west loop connector: Lane 2 -> Lane 1
+east_x: 104.0          # east loop connector: Lane 1 -> Lane 2
+crossovers_x: [-5.0, 60.0]   # extra one-way links Lane 2 -> Lane 1 (shorten return trips)
+
+stands:                # x = aircraft centre; robots enter at x - lane_offset and leave at x + lane_offset
+  - {name: A1, x: -62.24, kind: departure}
+  - {name: B2, x: -17.01, kind: departure}
+  - {name: C3, x: 24.40, kind: arrival}
+stand_load_y: 59.0     # loading points, just outside the aircraft keep-out zones (y >= 61.2)
+stand_lane_offset: 6.0
+
+docks:                 # terminal docks, each on a short two-way spur from Lane 1
+  y: 29.5
+  makeup: [-48.0, -40.0, -32.0]     # departure bags are loaded here: makeup_1..3
+  reclaim: [36.0, 44.0, 52.0]       # arrival bags are dropped here: reclaim_1..3
+
+parking:               # bays come from robots.yaml spawn poses (one bay + charger per robot: park_<id>)
+  spine_x: 67.0        # two-way spine from the bay aisles up to Lane 1 (and a Lane 2 -> Lane 1 link)
+  aisle_offset: 1.5    # aisles run between pairs of bay rows

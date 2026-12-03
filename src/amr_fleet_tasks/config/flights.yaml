@@ -1,0 +1,16 @@
+# Sample flight plan for flight_scheduler: which bag runs to send to Open-RMF, and when.
+#
+#   ros2 run amr_fleet_tasks flight_scheduler                                  # this file, real time
+#   ros2 run amr_fleet_tasks flight_scheduler --flights my_day.yaml --time_scale 10   # 10x faster
+#
+#   flight:  label shown in RMF
+#   type:    departure (make-up dock -> stand) or arrival (stand -> reclaim dock)
+#   stand:   A1, B2 or C3 (nav graph <stand>_load)
+#   at:      seconds after the scheduler starts at which the runs are sent
+#   runs:    number of bag runs (one robot each); docks rotate over makeup_1..3 / reclaim_1..3
+#   every:   (optional) seconds between those runs, default 0 = all at once
+flights:
+  - {flight: DEP101, type: departure, stand: B2, at: 0, runs: 3, every: 20}
+  - {flight: ARR202, type: arrival, stand: C3, at: 30, runs: 3, every: 20}
+  - {flight: DEP103, type: departure, stand: A1, at: 120, runs: 4, every: 15}
+  - {flight: ARR204, type: arrival, stand: C3, at: 300, runs: 3, every: 20}

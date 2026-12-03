@@ -1,0 +1,23 @@
+# colcon output
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+
+# backups made while editing scenes and robot files
+*.bak_*
+*.bak
+
+# archives and packed scene exports (too large for git / GitHub LFS: scene/airport_scene_v2.usdz is ~2 GB)
+*.zip
+*.usdz
+
+# local tool state
+.vscode/
+.rmf_schedule_node.yaml
+
+# not used by this project (left over from earlier ros2_control experiments)
+src/topic_based_ros2_control/

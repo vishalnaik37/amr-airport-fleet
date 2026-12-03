@@ -1,0 +1,16 @@
+# SLAM Toolbox: map the airport scene (scene/merge_airport.usd) with iw_hub_1 driven in Isaac Sim.
+#
+#   ros2 launch amr_navigation slam.launch.py            # starts the LiDAR merger + SLAM Toolbox with this file
+#   ros2 launch amr_navigation slam.launch.py robot:=iw_hub_2   # map with another robot ("iw_hub_1" is swapped)
+#
+# Frames and topics are the ones Isaac Sim publishes for iw_hub_1.
+slam_toolbox:
+  ros__parameters:
+    use_sim_time: true
+    mode: mapping
+    map_frame: map
+    odom_frame: iw_hub_1/odom
+    base_frame: iw_hub_1/base_link
+    scan_topic: /iw_hub_1/scan_merged_1   # 360 deg merged scan from lidar_merger.launch.py
+    max_laser_range: 40.0                 # the lidars' far range in amr.usd
+    resolution: 0.05                      # metres per map cell

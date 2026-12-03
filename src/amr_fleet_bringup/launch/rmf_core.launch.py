@@ -1,0 +1,25 @@
+"""Open-RMF core for the airport: traffic schedule, task dispatcher and nav graph visualisation (sim time).
+
+  ros2 launch amr_fleet_bringup rmf_core.launch.py
+"""
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    sim = {'use_sim_time': True}
+    return LaunchDescription([
+        DeclareLaunchArgument('bidding_time_window', default_value='2.0',
+                              description='s the dispatcher waits for fleet bids before assigning a task'),
+        DeclareLaunchArgument('visualize', default_value='true', description='publish nav graph markers for RViz'),
+        Node(package='rmf_traffic_ros2', executable='rmf_traffic_schedule', name='rmf_traffic_schedule_primary',
+             output='screen', parameters=[sim]),
+        Node(package='rmf_task_ros2', executable='rmf_task_dispatcher', name='rmf_dispatcher_node', output='screen',
+             parameters=[sim, {'bidding_time_window': LaunchConfiguration('bidding_time_window')}]),
+        Node(package='rmf_visualization_navgraphs', executable='navgraph_visualizer_node',
+             name='navgraph_visualizer', output='log', parameters=[sim, {'initial_map_name': 'L1'}],
+             condition=IfCondition(LaunchConfiguration('visualize'))),
+    ])

@@ -1,0 +1,187 @@
+"""ROS 2 side of the fleet adapter: talks to each robot's Nav2 stack and Isaac Sim lift, keeps a simulated battery.
+
+Per robot iw_hub_N (from amr_navigation/config/robots.yaml):
+  pose     <- /iw_hub_N/amcl_pose            (geometry_msgs/PoseWithCovarianceStamped, map frame)
+  goals    -> /iw_hub_N/navigate_to_pose     (nav2_msgs/action/NavigateToPose)
+  lift     -> /iwhub_lift_N                  (std_msgs/Float64, metres; Isaac Sim lift graph)
+Based on the RobotClientAPI of the Multi-AMR-Fleet-Coordination-Isaac-Sim-OpenRMF project.
+"""
+import math
+import threading
+
+from action_msgs.msg import GoalStatus
+from geometry_msgs.msg import PoseWithCovarianceStamped
+from nav2_msgs.action import NavigateToPose
+from rclpy.action import ActionClient
+from rclpy.executors import SingleThreadedExecutor
+from rclpy.node import Node
+from rclpy.parameter import Parameter
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from std_msgs.msg import Float64
+
+
+def yaw_from_quaternion(q):
+    return math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+
+
+class RobotState:
+    """Everything the adapter knows about one robot."""
+
+    def __init__(self, robot, initial_soc):
+        self.name = robot['name']
+        self.id = robot['id']
+        spawn = robot.get('spawn', {})
+        self.charger_xy = (float(spawn.get('x', 0.0)), float(spawn.get('y', 0.0)))
+        self.pose = None              # [x, y, yaw] in the map frame
+        self.covariance = 0.0
+        self.soc = initial_soc
+        self.cmd_id = 0               # bumped on every navigate/stop, so stale Nav2 callbacks are ignored
+        self.goal_handle = None
+        self.goal = None              # [x, y, yaw] of the active Nav2 goal
+        self.nav_done = False
+        self.nav_failed = False
+        self.retries_left = 0
+
+
+class RobotAPI(Node):
+    def __init__(self, robots, adapter_cfg, use_sim_time=True):
+        super().__init__('iw_hub_fleet_robot_api')
+        if use_sim_time:
+            self.set_parameters([Parameter('use_sim_time', Parameter.Type.BOOL, True)])
+        self._lock = threading.Lock()
+        self.cfg = adapter_cfg
+        bat = adapter_cfg.get('battery_sim', {})
+        self.robots = {r['name']: RobotState(r, float(bat.get('initial_soc', 1.0))) for r in robots}
+        self.nav_clients, self.lift_pubs = {}, {}
+        amcl_qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
+                              durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        for name, st in self.robots.items():
+            self.create_subscription(PoseWithCovarianceStamped, f'/{name}/amcl_pose',
+                                     lambda msg, n=name: self._on_pose(n, msg), amcl_qos)
+            self.nav_clients[name] = ActionClient(self, NavigateToPose, f'/{name}/navigate_to_pose')
+            self.lift_pubs[name] = self.create_publisher(Float64, f'/iwhub_lift_{st.id}', 10)
+        self._last_battery_t = None
+        self.create_timer(1.0, self._battery_tick)
+        self._executor = SingleThreadedExecutor()
+        self._executor.add_node(self)
+        threading.Thread(target=self._executor.spin, daemon=True).start()
+
+    # ---------------------------------------------------------------- state
+    def _on_pose(self, name, msg):
+        p = msg.pose.pose
+        with self._lock:
+            st = self.robots[name]
+            new = [p.position.x, p.position.y, yaw_from_quaternion(p.orientation)]
+            if st.pose is not None:   # battery drain with distance driven
+                st.soc -= float(self.cfg.get('battery_sim', {}).get('drain_per_metre', 0.0)) * \
+                    math.hypot(new[0] - st.pose[0], new[1] - st.pose[1])
+            st.pose, st.covariance = new, msg.pose.covariance[0]
+            st.soc = min(1.0, max(0.0, st.soc))
+
+    def _battery_tick(self):
+        now = self.get_clock().now().nanoseconds * 1e-9
+        dt = 0.0 if self._last_battery_t is None else max(0.0, now - self._last_battery_t)
+        self._last_battery_t = now
+        bat = self.cfg.get('battery_sim', {})
+        with self._lock:
+            for st in self.robots.values():
+                if st.pose is None:
+                    continue
+                on_charger = math.hypot(st.pose[0] - st.charger_xy[0], st.pose[1] - st.charger_xy[1]) <= \
+                    float(bat.get('charger_radius', 0.6))
+                rate = float(bat.get('charge_per_second', 0.0)) if on_charger else \
+                    -float(bat.get('drain_per_second', 0.0))
+                st.soc = min(1.0, max(0.0, st.soc + rate * dt))
+
+    def data(self, name):
+        """(pose [x, y, yaw], battery soc, covariance) or None until AMCL has published a pose."""
+        with self._lock:
+            st = self.robots[name]
+            return None if st.pose is None else (list(st.pose), st.soc, st.covariance)
+
+    # ---------------------------------------------------------------- navigation
+    def navigate(self, name, pose):
+        with self._lock:
+            st = self.robots[name]
+            st.cmd_id += 1
+            st.goal, st.nav_done, st.nav_failed = list(pose), False, False
+            st.retries_left = int(self.cfg.get('nav_retries', 3))
+            cmd = st.cmd_id
+        self._send_goal(name, pose, cmd)
+
+    def _send_goal(self, name, pose, cmd):
+        goal = NavigateToPose.Goal()
+        goal.pose.header.frame_id = 'map'
+        goal.pose.header.stamp = self.get_clock().now().to_msg()
+        goal.pose.pose.position.x, goal.pose.pose.position.y = float(pose[0]), float(pose[1])
+        goal.pose.pose.orientation.z = math.sin(float(pose[2]) / 2.0)
+        goal.pose.pose.orientation.w = math.cos(float(pose[2]) / 2.0)
+        client = self.nav_clients[name]
+        if not client.server_is_ready():
+            self.get_logger().warn(f'[{name}] navigate_to_pose server not ready; goal will be retried')
+            with self._lock:
+                self.robots[name].nav_failed = True
+            return
+        client.send_goal_async(goal).add_done_callback(lambda f: self._on_goal_response(name, cmd, f))
+
+    def _on_goal_response(self, name, cmd, future):
+        handle = future.result()
+        with self._lock:
+            st = self.robots[name]
+            if cmd != st.cmd_id:
+                if handle is not None and handle.accepted:
+                    handle.cancel_goal_async()        # a newer command superseded this goal
+                return
+            if handle is None or not handle.accepted:
+                st.nav_failed = True
+                return
+            st.goal_handle = handle
+        handle.get_result_async().add_done_callback(lambda f: self._on_result(name, cmd, f))
+
+    def _on_result(self, name, cmd, future):
+        status = future.result().status
+        with self._lock:
+            st = self.robots[name]
+            if cmd != st.cmd_id:
+                return
+            st.goal_handle = None
+            if status == GoalStatus.STATUS_SUCCEEDED:
+                st.nav_done = True
+            elif status != GoalStatus.STATUS_CANCELED:
+                st.nav_failed = True
+
+    def retry_if_failed(self, name):
+        """Re-send an aborted/rejected goal while retries are left. Returns False once retries are used up."""
+        with self._lock:
+            st = self.robots[name]
+            if not st.nav_failed or st.goal is None:
+                return True
+            if st.retries_left <= 0:
+                return False
+            st.retries_left -= 1
+            st.nav_failed = False
+            goal, cmd = list(st.goal), st.cmd_id
+        self.get_logger().info(f'[{name}] Nav2 goal failed; retrying ({st.retries_left} left)')
+        self._send_goal(name, goal, cmd)
+        return True
+
+    def navigation_completed(self, name):
+        with self._lock:
+            st = self.robots[name]
+            if not st.nav_done or st.goal is None or st.pose is None:
+                return False
+            return math.hypot(st.pose[0] - st.goal[0], st.pose[1] - st.goal[1]) <= \
+                float(self.cfg.get('goal_tolerance', 0.5))
+
+    def stop(self, name):
+        with self._lock:
+            st = self.robots[name]
+            st.cmd_id += 1
+            st.goal, st.nav_done, st.nav_failed = None, False, False
+            handle, st.goal_handle = st.goal_handle, None
+        if handle is not None:
+            handle.cancel_goal_async()
+
+    # ---------------------------------------------------------------- lift
+    def set_lift(self, name, height):
+        self.lift_pubs[name].publish(Float64(data=float(height)))
