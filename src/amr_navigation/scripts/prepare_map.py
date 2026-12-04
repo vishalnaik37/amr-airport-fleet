@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Prepare a SLAM map of the airport for fleet navigation.
 
-  ros2 run amr_navigation prepare_map.py --map maps/airport_raw.yaml --out maps/airport.yaml --spawn 70.95 4.79
+  ros2 run amr_navigation prepare_map.py --map maps/airport_raw.yaml --out maps/airport.yaml --spawn 57 57.5 1.5708
 
-1. Align: SLAM puts the map frame where the mapping robot started. --spawn adds that robot's Isaac Sim spawn
-   position to the origin, so map coordinates become Isaac Sim world coordinates (what robots.yaml and AMCL use).
+1. Align: SLAM puts the map frame where the mapping robot started, facing the way it faced. --spawn X Y YAW is that
+   robot's Isaac Sim spawn pose (robots.yaml): the map is rotated by YAW and shifted by (X, Y), so map coordinates
+   become Isaac Sim world coordinates (what robots.yaml and AMCL use). A multiple of 90 degrees rotates exactly.
 2. Pad: SLAM only keeps cells its LiDAR hit. On open apron (nothing at LiDAR height within 40 m) that leaves robots
    standing outside the map, and Nav2 cannot plan from there. The map is grown to cover every spawn point in
    robots.yaml (plus --margin metres) and any --bounds rectangle; new cells are "unknown" (Nav2 plans through
@@ -30,12 +31,37 @@ def read_pgm(path):
     return w, h, data[m.end():m.end() + w * h]
 
 
+def rotate(w, h, px, res, ox, oy, yaw):
+    """Rotate a map (PGM bytes, rows top = max y) by yaw about the map frame origin; nearest-cell resampling."""
+    import numpy as np
+
+    src = np.frombuffer(px, dtype=np.uint8).reshape(h, w)
+    c, s = math.cos(yaw), math.sin(yaw)
+    # snap to exact values (yaw given as e.g. 1.5708) so that quarter turns map cell centres onto cell centres
+    c, s = (round(c) if abs(c - round(c)) < 1e-4 else c), (round(s) if abs(s - round(s)) < 1e-4 else s)
+    corners = [(ox + dx, oy + dy) for dx in (0.0, w * res) for dy in (0.0, h * res)]
+    rot = [(c * x - s * y, s * x + c * y) for x, y in corners]
+    x0, y0 = min(p[0] for p in rot), min(p[1] for p in rot)
+    nw = int(round((max(p[0] for p in rot) - x0) / res))
+    nh = int(round((max(p[1] for p in rot) - y0) / res))
+    cols, rows = np.meshgrid(np.arange(nw), np.arange(nh))
+    X, Y = x0 + (cols + 0.5) * res, y0 + (nh - rows - 0.5) * res          # output cell centres (rotated frame)
+    x, y = c * X + s * Y, -s * X + c * Y                                   # back into the SLAM frame
+    sc = np.floor((x - ox) / res + 1e-6).astype(int)
+    sr = h - 1 - np.floor((y - oy) / res + 1e-6).astype(int)
+    inside = (sc >= 0) & (sc < w) & (sr >= 0) & (sr < h)
+    out = np.full((nh, nw), UNKNOWN, dtype=np.uint8)
+    out[inside] = src[sr[inside], sc[inside]]
+    return nw, nh, out.tobytes(), x0, y0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--map', required=True, help='map YAML from map_saver_cli')
     ap.add_argument('--out', required=True, help='output map YAML (its .pgm is written next to it)')
-    ap.add_argument('--spawn', nargs=2, type=float, metavar=('X', 'Y'), default=None,
-                    help='Isaac Sim spawn position of the robot that made the map (omit if already aligned)')
+    ap.add_argument('--spawn', nargs='+', type=float, metavar='X Y [YAW]', default=None,
+                    help='Isaac Sim spawn pose of the robot that made the map: X Y and, if it did not face +x, YAW in '
+                         'radians (omit --spawn if the map is already aligned)')
     ap.add_argument('--robots', default=None, help='robots.yaml whose spawn points the map must cover')
     ap.add_argument('--margin', type=float, default=20.0, help='metres of map kept around every spawn point')
     ap.add_argument('--bounds', nargs=4, type=float, metavar=('XMIN', 'YMIN', 'XMAX', 'YMAX'), default=None,
@@ -45,6 +71,8 @@ def main():
                     help='downsample to this cell size (an integer multiple of the input), e.g. 0.1: a whole-airport '
                          'map at 0.05 m is ~11 M cells per costmap; a cell becomes occupied if any sub-cell is')
     a = ap.parse_args()
+    if a.spawn is not None and len(a.spawn) not in (2, 3):
+        ap.error('--spawn takes X Y or X Y YAW')
 
     with open(a.map, 'r', encoding='utf-8') as f:
         meta = yaml.safe_load(f)
@@ -54,6 +82,8 @@ def main():
     w, h, px = read_pgm(img)
     res = float(meta['resolution'])
     ox, oy = float(meta['origin'][0]), float(meta['origin'][1])
+    if a.spawn and len(a.spawn) == 3 and abs(math.remainder(a.spawn[2], 2 * math.pi)) > 1e-6:
+        w, h, px, ox, oy = rotate(w, h, px, res, ox, oy, a.spawn[2])
     if a.spawn:
         ox, oy = ox + a.spawn[0], oy + a.spawn[1]
 
@@ -66,7 +96,7 @@ def main():
                 s = r.get('spawn', {})
                 points.append((float(s.get('x', 0.0)), float(s.get('y', 0.0))))
     if a.spawn:
-        points.append(tuple(a.spawn))
+        points.append(tuple(a.spawn[:2]))
     for x, y in points:
         xmin, ymin = min(xmin, x - a.margin), min(ymin, y - a.margin)
         xmax, ymax = max(xmax, x + a.margin), max(ymax, y + a.margin)

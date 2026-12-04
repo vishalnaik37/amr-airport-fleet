@@ -13,7 +13,7 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -36,6 +36,8 @@ def generate_launch_description():
                                                    'keepout_mask': L('keepout_mask')}.items(),
                                  condition=IfCondition(L('navigation'))),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(here, 'launch', 'rmf_core.launch.py'))),
-        Node(package='amr_fleet_adapter', executable='fleet_adapter', name='iw_hub_fleet_adapter', output='screen',
-             arguments=['--robots', L('robots')]),
+        # start the adapter once the RMF schedule is up (it also retries on its own if discovery is slow)
+        TimerAction(period=5.0, actions=[
+            Node(package='amr_fleet_adapter', executable='fleet_adapter', name='iw_hub_fleet_adapter',
+                 output='screen', arguments=['--robots', L('robots')])]),
     ])

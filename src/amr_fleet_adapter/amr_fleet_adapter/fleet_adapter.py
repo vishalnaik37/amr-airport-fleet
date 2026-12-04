@@ -147,7 +147,18 @@ def main(argv=sys.argv):
     fleet_name = config['rmf_fleet']['name']
     use_sim_time = not a.no_sim_time
     node = rclpy.node.Node(f'{fleet_name}_command_handle')
-    adapter = Adapter.make(f'{fleet_name}_fleet_adapter')
+    # Adapter.make() returns None if it cannot find the RMF traffic schedule in time (slow DDS discovery when the
+    # whole fleet starts at once): keep trying instead of failing.
+    adapter, attempt = None, 0
+    while adapter is None and rclpy.ok():
+        attempt += 1
+        adapter = Adapter.make(f'{fleet_name}_fleet_adapter')
+        if adapter is None:
+            node.get_logger().warn(f'RMF traffic schedule not found yet (attempt {attempt}); is rmf_core running? '
+                                   'retrying in 2 s')
+            time.sleep(2.0)
+    if adapter is None:
+        return
     if use_sim_time:
         node.set_parameters([rclpy.parameter.Parameter('use_sim_time', rclpy.Parameter.Type.BOOL, True)])
         adapter.node.use_sim_time()

@@ -34,6 +34,36 @@ To load only the robot, without the airport:
 tools/run_isaac_bridge.sh --scene scene/amr.usd --robot-prim /Root/iw_hub_1
 ```
 
+**5-AMR airport scene** (`scene/airport_scene_5amr_v3`): open
+`scene/airport_scene_5amr_v3/airport_scene_5amr_v3.usda` in Isaac Sim and press Play, or
+
+```bash
+tools/run_isaac_bridge.sh --scene scene/airport_scene_5amr_v3/airport_scene_5amr_v3.usda
+```
+
+Each robot `iw_hub_N` (N = 1..5) has its own topics: `/cmd_vel_iw_N` (drive), `/chassis/odom_iw_N`,
+`/front_2d_lidar_iw_N`, `/back_2d_lidar_iw_N`, `/iwhub_lift_N` (lift height, `std_msgs/Float64` in metres),
+`/iw_hub_N/joint_states`, and TF frames `iw_hub_N/odom → iw_hub_N/base_link → …`; the scene publishes `/clock`.
+
+```bash
+ros2 topic pub -r 10 /cmd_vel_iw_3 geometry_msgs/msg/Twist "{linear: {x: 0.4}}"   # drive robot 3
+ros2 topic pub --once /iwhub_lift_2 std_msgs/msg/Float64 "{data: 0.04}"           # raise robot 2's lift
+```
+
+The `.usda` is a small wrapper made by `tools/make_scene_ros_ready.py`: it sub-layers the exported scene unchanged
+and adds the `/World/ROS2_Bridge` graph (`/clock`, joint states). Edits saved in Isaac Sim go to the wrapper. For a
+new scene export, run it once (a `.usdz` is extracted to a folder first; a few seconds, no rendering):
+
+```bash
+~/isaacsim/python.sh tools/make_scene_ros_ready.py scene/<new_export>.usdz    # or a .usd root layer
+```
+
+It also lists every robot's topics and frames and warns if two robots share one. Export scenes as `.usd`
+(File → Collect As) rather than `.usdz`: `.usdz` exports over 2 GiB are cut off at 2 GiB and cannot be opened
+(`airport_scene_5amr_v3.usdz` lost a few dozen textures at the cut, mainly passengers' clothing and the dome
+light; geometry, physics, robots and graphs are complete).
+The extracted scene (~2 GB) is not in git; share it alongside the repo.
+
 The launcher finds Isaac Sim in `~/isaacsim`, `/opt/isaacsim`, `/isaac-sim` or an Omniverse Launcher install
 (`~/.local/share/ov/pkg/isaac-sim-*`). If yours is elsewhere, point it at the folder that contains `python.sh`:
 
@@ -142,14 +172,16 @@ only adds a scan after about 0.5 m or 30° of movement. Do not restart Isaac Sim
 ```bash
 ros2 run nav2_map_server map_saver_cli -f src/amr_navigation/maps/airport_raw --ros-args -p use_sim_time:=true
 ros2 run amr_navigation prepare_map.py --map src/amr_navigation/maps/airport_raw.yaml \
-  --out src/amr_navigation/maps/airport.yaml --spawn 70.95 4.79 --robots src/amr_navigation/config/robots.yaml
+  --out src/amr_navigation/maps/airport.yaml --spawn 57 57.5 1.5708 --robots src/amr_navigation/config/robots.yaml \
+  --resolution 0.1
 ros2 run amr_navigation make_keepout_mask.py --map src/amr_navigation/maps/airport.yaml \
   --zones src/amr_navigation/config/keepout_zones.yaml --out src/amr_navigation/maps/keepout_mask.yaml
 cbs        # installs the new map and keep-out mask
 ```
 
-`--spawn` is the spawn position of the robot that made the map: it shifts the map so its coordinates are Isaac Sim
-world coordinates, which is what `robots.yaml` and AMCL use. The script also grows the map to cover every spawn
+`--spawn X Y YAW` is the `robots.yaml` spawn pose of the robot that made the map (above: `iw_hub_1`, facing north):
+SLAM starts the map where that robot stood, facing the way it faced, so the script rotates the map by YAW and shifts it
+by (X, Y) to get Isaac Sim world coordinates, which is what `robots.yaml` and AMCL use. The script also grows the map to cover every spawn
 point: SLAM leaves out open apron where the LiDAR hits nothing, and Nav2 cannot plan for a robot standing outside the
 map. The `maps/airport.yaml` in the repo today is an early, almost empty test map; make a new one before navigating.
 
@@ -205,8 +237,16 @@ One-way loop: Lane 1 east (y 33, by the terminal) and Lane 2 west (y 38, by the 
 x 104, plus cross-overs Lane 2 → Lane 1. Each stand (A1, B2, C3) has a down lane from Lane 1 to `<stand>_load`
 (outside the aircraft keep-out zone) and an exit back to Lane 2. Docks `makeup_1..3` (departure bags) and
 `reclaim_1..3` (arrival bags) sit on short spurs from Lane 1. Every robot has a bay `park_<id>` at its
-`robots.yaml` spawn pose, which is also its charger. Positions follow `scene/merge_airport.usd`; the scene is not
-final, so edit `config/airside_layout.yaml` (or `robots.yaml`) and regenerate:
+`robots.yaml` spawn pose, which is also its charger. Bays are grouped into parking lots (`parking` in
+`config/airside_layout.yaml`):
+
+* **north** — `iw_hub_1..5`, where `scene/airport_scene_5amr_v3` places them: two columns (x 57 and 59) of bays 2 m
+  apart, facing north. An aisle runs beside each column (x 55 and x 61), a cross aisle joins them at y 55, and a
+  two-way spine at x 61 leads down across Lane 2 to Lane 1.
+* **grid** — `iw_hub_6..40`: a 10 × 4 grid east of the terminal (y 4.79..13.79), with aisles between row pairs and
+  a spine at x 67 up to Lane 1.
+
+When the scene or `robots.yaml` changes, edit `config/airside_layout.yaml` and regenerate:
 
 ```bash
 ros2 run amr_rmf_maps generate_nav_graph.py     # from the workspace root: writes src/amr_rmf_maps/nav_graphs/0.yaml

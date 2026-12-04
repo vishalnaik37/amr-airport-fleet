@@ -8,6 +8,10 @@ adding a second drive chain: two controllers writing the same wheel joints every
 --fleet N adds robots 2..N of src/amr_navigation/config/robots.yaml at their spawn poses, at runtime: each is another
 copy of the scene's robot (/World/amr, payload amr.usd) with its topics, frame IDs, TF frame names and lift topic
 renamed from robot 1's (_iw_1, iw_hub_1/) to its own (_iw_N, iw_hub_N/). Scene files are not modified.
+
+Scenes prepared by tools/make_scene_ros_ready.py (they contain /World/ROS2_Bridge, e.g.
+scene/airport_scene_5amr_v3/airport_scene_5amr_v3.usda with 5 robots) are only opened and played: their robots already
+listen on /cmd_vel_iw_<N> and the scene publishes /clock itself.
 """
 
 import argparse
@@ -20,6 +24,7 @@ from isaacsim import SimulationApp
 
 
 WORKSPACE_ROOT = Path(__file__).resolve().parents[1]
+ROS_READY_GRAPH = "/World/ROS2_Bridge"   # added by tools/make_scene_ros_ready.py
 
 
 def rename_for_robot(text, n):
@@ -105,8 +110,8 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--scene",
-        default=str(WORKSPACE_ROOT / "scene" / "merge_airport.usd"),
-        help="USD stage to open (default: scene/merge_airport.usd; the robot alone: scene/amr.usd "
+        default=str(WORKSPACE_ROOT / "scene" / "airport_scene_copy.usd"),
+        help="USD stage to open (default: scene/airport_scene_copy.usd; the robot alone: scene/amr.usd "
         "with --robot-prim /Root/iw_hub_1)",
     )
     parser.add_argument(
@@ -167,6 +172,27 @@ def main():
         stage = omni.usd.get_context().get_stage()
         if stage is None:
             raise RuntimeError(f"Isaac Sim failed to open stage: {scene_path}")
+
+        if stage.GetPrimAtPath(ROS_READY_GRAPH).IsValid():
+            # Scene prepared by tools/make_scene_ros_ready.py: its robots already have their own topics and the
+            # scene publishes /clock itself, so nothing is retargeted, added or spawned.
+            robots = sorted(str(p.GetParent().GetPath()) for p in stage.Traverse()
+                            if p.GetName() == "differential_drive" and p.GetTypeName() == "OmniGraph")
+            if args.fleet > 1:
+                print(f"--fleet ignored: this scene already contains its robots ({len(robots)})", flush=True)
+            for path in robots:
+                twist = stage.GetPrimAtPath(f"{path}/differential_drive/ros2_subscribe_twist")
+                odom = stage.GetPrimAtPath(f"{path}/transform_tree_odometry/ros2_publish_odometry")
+                topic = lambda prim, a="inputs:topicName": (prim.GetAttribute(a).Get() if prim else None) or "?"
+                print(f"  {path}: /{topic(twist).lstrip('/')} drives it, odometry on /{topic(odom).lstrip('/')}",
+                      flush=True)
+            print(f"Isaac Sim ROS 2 bridge ready: {len(robots)} robots; {ROS_READY_GRAPH} publishes /clock and "
+                  "/<robot>/joint_states; each robot's graphs publish its LiDARs, odometry and /tf.", flush=True)
+            app_utils.play()
+            while simulation_app.is_running():
+                simulation_app.update()
+            return
+
         robot = stage.GetPrimAtPath(args.robot_prim)
         if not robot.IsValid():
             raise RuntimeError(

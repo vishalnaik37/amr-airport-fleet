@@ -4,28 +4,32 @@
 #   name:  namespace and TF prefix (iw_hub_<id>/base_link, iw_hub_<id>/odom); also the robot's name in Open-RMF
 #   id:    suffix of the robot's Isaac Sim topics (/front_2d_lidar_iw_<id>, /cmd_vel_iw_<id>, /chassis/odom_iw_<id>,
 #          /iwhub_lift_<id>)
-#   spawn: pose in the Isaac Sim world (scene/merge_airport.usd), metres / radians. It is also the robot's parking
-#          bay and charger in the RMF nav graph (waypoint park_<id>), and AMCL's start pose, so the airport map must
-#          be aligned with the world (README, "Map the airport").
+#   spawn: pose in the Isaac Sim world, metres / radians. It is also the robot's parking bay and charger in the RMF
+#          nav graph (waypoint park_<id>), and AMCL's start pose, so the airport map must be aligned with the world
+#          (README, "Map the airport"). It must match where the robot stands in the scene.
 #
-# 40 bays: a 10 x 4 grid on the apron east of the terminal, 3 m apart, robots facing +x. Only iw_hub_1 exists in the
-# scene today; start a subset with  robots:=iw_hub_1  (or e.g. robots:=iw_hub_1,iw_hub_2).
+# Bays (parking lots in amr_rmf_maps/config/airside_layout.yaml):
+#   iw_hub_1..5   north lot, as placed in scene/airport_scene_5amr_v3: two columns (x 57, 59), 2 m apart, facing
+#                 north (+y). These five are the robots in the scene today.
+#   iw_hub_6..40  bay grid on the apron east of the terminal (x 82.95..97.95 and 70.95..97.95, y 4.79..13.79),
+#                 3 m apart, facing +x; not in the scene yet.
+# Start a subset with  robots:=iw_hub_1,iw_hub_2,iw_hub_3,iw_hub_4,iw_hub_5.
 robots:
   - name: iw_hub_1
     id: 1
-    spawn: {x: 70.95, y: 4.79, yaw: 0.0}
+    spawn: {x: 57.0, y: 57.5, yaw: 1.5708}
   - name: iw_hub_2
     id: 2
-    spawn: {x: 73.95, y: 4.79, yaw: 0.0}
+    spawn: {x: 59.0, y: 57.5, yaw: 1.5708}
   - name: iw_hub_3
     id: 3
-    spawn: {x: 76.95, y: 4.79, yaw: 0.0}
+    spawn: {x: 57.0, y: 59.5, yaw: 1.5708}
   - name: iw_hub_4
     id: 4
-    spawn: {x: 79.95, y: 4.79, yaw: 0.0}
+    spawn: {x: 59.0, y: 59.5, yaw: 1.5708}
   - name: iw_hub_5
     id: 5
-    spawn: {x: 82.95, y: 4.79, yaw: 0.0}
+    spawn: {x: 57.0, y: 61.5, yaw: 1.5708}
   - name: iw_hub_6
     id: 6
     spawn: {x: 85.95, y: 4.79, yaw: 0.0}
