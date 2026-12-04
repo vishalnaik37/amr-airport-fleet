@@ -8,13 +8,14 @@ Graph (world coordinates, map frame):
   * Lane 1 and Lane 2, one-way in opposite directions (layout `lane1_heading`: Lane 1 runs east by default, or
     west), joined at both ends into a loop, plus cross-overs Lane 2 -> Lane 1.
   * Per stand: down lane Lane 1 -> crossing on Lane 2 -> <stand>_load; <stand>_load -> <stand>_exit -> Lane 2.
-  * Terminal docks makeup_N / reclaim_N on two-way spurs from Lane 1.
+  * Docks makeup_N / reclaim_N (where bags are loaded and dropped) in groups, each on a two-way spur from Lane 1
+    (layout `docks`); a dock hangs off the spur point nearest to it.
   * One parking bay per robot (park_<id>, also its charger) at the robot's `bay` (robots.yaml; its spawn pose when it
     has none), in parking lots: two-way aisles beside the bays and a two-way spine to the lanes (layout `parking`:
     `rows` lots south of the lanes, `columns` lots north of them).
   * Warns about every robot whose spawn pose is more than --max-merge metres from the graph: the fleet adapter
     cannot place it on the graph when it joins.
-Named waypoints are what tasks use: makeup_1..3, reclaim_1..3, A1_load, B2_load, C3_load, ..., park_1..park_N.
+Named waypoints are what tasks use: makeup_N, reclaim_N, A1_load, B2_load, C3_load, ..., park_1..park_N.
 """
 import argparse
 import os
@@ -129,13 +130,36 @@ def columns_lot(g, lot, robots, l1, l2, y1, y2):
     g.chain([bottoms[spine], l2[spine], l1[spine]], two_way=True)
 
 
+def dock_groups(docks, y1):
+    """[(spur points, [(name, (x, y)), ...])] from the layout's `docks`: a list of groups, each with a `spur` (points,
+    the first on Lane 1) and its `makeup` / `reclaim` docks ([x, y] each, numbered across the groups). The older form
+    {y, makeup: [x, ...], reclaim: [x, ...]} gives one dock at (x, y) per x, straight off Lane 1."""
+    if isinstance(docks, dict):
+        dy = float(docks['y'])
+        return [([(float(x), y1)], [(f'{kind}_{i}', (float(x), dy))])
+                for kind in ('makeup', 'reclaim') for i, x in enumerate(docks.get(kind, []), start=1)]
+    groups, count = [], {'makeup': 0, 'reclaim': 0}
+    for grp in docks:
+        spur = [(float(x), float(y)) for x, y in grp['spur']]
+        if abs(spur[0][1] - y1) > 1e-6:
+            raise SystemExit(f"dock group {grp.get('name', '?')}: its spur must start on Lane 1 (y {y1}), "
+                             f"not at {spur[0]}")
+        named = []
+        for kind in ('makeup', 'reclaim'):
+            for x, y in grp.get(kind, []):
+                count[kind] += 1
+                named.append((f'{kind}_{count[kind]}', (float(x), float(y))))
+        groups.append((spur, named))
+    return groups
+
+
 def build(layout, robots):
     g = Graph()
     y1, y2 = float(layout['lane1_y']), float(layout['lane2_y'])
     wx, ex = float(layout['west_x']), float(layout['east_x'])
     off, load_y = float(layout['stand_lane_offset']), float(layout['stand_load_y'])
     stands = layout['stands']
-    docks = layout['docks']
+    groups = dock_groups(layout['docks'], y1)
     lots = assign_lots(layout['parking'], robots)
     spines = [float(lot['spine_x']) for lot, _ in lots]
     cross = [float(x) for x in layout.get('crossovers_x', [])]
@@ -143,7 +167,7 @@ def build(layout, robots):
     # junction x positions on each lane
     down_x = [float(s['x']) - off for s in stands]
     up_x = [float(s['x']) + off for s in stands]
-    dock_x = [float(x) for x in docks.get('makeup', []) + docks.get('reclaim', [])]
+    dock_x = [spur[0][0] for spur, _ in groups]
     l1_x = sorted(set([wx, ex] + spines + down_x + dock_x + cross))
     l2_x = sorted(set([wx, ex] + spines + down_x + up_x + cross), reverse=True)
     for xs in (l1_x, l2_x):
@@ -172,11 +196,12 @@ def build(layout, robots):
         g.chain([l1[dx], l2[dx], load])                # down lane, crossing Lane 2
         g.chain([load, exit_, l2[ux]])                 # leave the stand onto Lane 2
 
-    dy = float(docks['y'])
-    for kind in ('makeup', 'reclaim'):
-        for i, x in enumerate(docks.get(kind, []), start=1):
-            d = g.v(float(x), dy, f'{kind}_{i}', is_holding_point=True)
-            g.lane(l1[float(x)], d, two_way=True)
+    for spur, named in groups:
+        pts = [l1[spur[0][0]]] + [g.v(x, y) for x, y in spur[1:]]
+        g.chain(pts, two_way=True)
+        for name, (x, y) in named:
+            near = min(range(len(spur)), key=lambda k: (spur[k][0] - x) ** 2 + (spur[k][1] - y) ** 2)
+            g.lane(pts[near], g.v(x, y, name, is_holding_point=True), two_way=True)
 
     for lot, members in lots:
         if lot.get('kind', 'rows') == 'rows':

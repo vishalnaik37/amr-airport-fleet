@@ -12,9 +12,11 @@
 #              |          v                |          v                |          v          (charging area)
 #   y 54  Lane 2  >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  | spine x 61
 #   y 50  Lane 1  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<  | spine x 67
-#   west lot iw_hub_7..10   makeup_1  makeup_2                 reclaim_1    reclaim_2         east depot iw_hub_11..40
-#   (x -78, spine x -76)    (-48.8)   (-23.8)                  (26.2)       (51.2)            (x 70..97, y 37..43)
-#   y 46.5  ===================== concourse north face, doors ==========================
+#   west lot iw_hub_7..10                                                        loading lane |   east depot iw_hub_11..40
+#   (x -78, spine x -76)                                                         x 63.5      |   (x 70..97, y 37..43)
+#   y 46.5  ===================== concourse north face =========================            |
+#                                                         hall east wall x 61  hatch  makeup_1 (62.8, 22.2)
+#                                                                                     reclaim_1 (62.8, 20.0)
 
 level: L1
 building_name: airport
@@ -38,10 +40,19 @@ stand_load_y: 85.5     # just south of the painted load box, where a baggage tra
                        # room for the robot to turn in place (1.07 m swing) clear of it and of the main gear
 stand_lane_offset: 2.0
 
-docks:                 # terminal docks outside the concourse doors, each on a short two-way spur south from Lane 1
-  y: 47.8              # robot can turn in place (1.07 m swing) clear of the doors (y 46.47) and of Lane 1 traffic
-  makeup: [-48.8, -23.8]            # departure bags are loaded here: makeup_1..2 (west door pairs)
-  reclaim: [26.2, 51.2]             # arrival bags are dropped here: reclaim_1..2 (east door pairs)
+# Docks: where bag runs load (makeup_N: departure bags) and unload (reclaim_N: arrival bags), in groups, each on a
+# two-way spur from Lane 1 ([x, y] points, the first on Lane 1); a dock hangs off the spur point nearest to it and
+# docks are numbered across the groups.
+docks:
+  - name: hatch        # the terminal's only baggage opening: /World/wall_hatch in the hall's east wall (x 61, y 18.3..25.3),
+                       # where the baggage chute comes out (y 20.4..23.3, 0.6..0.8 m high). Painted Loading_Lane: a
+                       # two-way lane x 62.25..64.75 (centre line x 63.5) from Lane 1 down to a dock box x 61.5..65.5,
+                       # y 19.55..24.05 beside the hatch (stop line y 19)
+    spur: [[63.5, 50.0], [63.5, 25.0], [64.7, 23.8], [64.7, 22.2], [64.7, 20.0]]   # down the lane centre, then an
+                                                                                     # access line along the box's east side
+    makeup: [[62.8, 22.2]]   # makeup_1: at the chute exit, facing the hatch; turning in place (1.07 m) stays 0.3 m clear
+                             # of the glass wall's mullions (x 61.43)
+    reclaim: [[62.8, 20.0]]  # reclaim_1: just south of it, 2.2 m apart so both can turn while the other is docked
 
 # Parking lots. Bays come from robots.yaml (`bay`, else the spawn pose; one bay + charger per robot: park_<id>); each
 # lot takes the robots whose id is in its `ids` range, and every robot must be in exactly one lot.

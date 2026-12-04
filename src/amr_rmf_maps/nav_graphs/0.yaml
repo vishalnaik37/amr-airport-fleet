@@ -6,15 +6,6 @@ lifts: {}
 levels:
   L1:
     lanes:
-    - - 13
-      - 12
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 12
-      - 11
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 11
-      - 10
-      - {is_bidirectional: false, speed_limit: 0.0}
     - - 10
       - 9
       - {is_bidirectional: false, speed_limit: 0.0}
@@ -45,15 +36,6 @@ levels:
     - - 1
       - 0
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 26
-      - 25
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 25
-      - 24
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 24
-      - 23
-      - {is_bidirectional: false, speed_limit: 0.0}
     - - 23
       - 22
       - {is_bidirectional: false, speed_limit: 0.0}
@@ -81,86 +63,113 @@ levels:
     - - 15
       - 14
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 0
-      - 26
-      - {is_bidirectional: false, speed_limit: 0.0}
     - - 14
       - 13
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 22
-      - 4
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 19
-      - 7
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 16
-      - 11
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 25
-      - 1
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 15
+    - - 13
       - 12
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 2
-      - 24
+    - - 12
+      - 11
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 24
-      - 27
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 27
-      - 28
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 28
+    - - 0
       - 23
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 6
+    - - 11
+      - 10
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 19
+      - 3
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 16
+      - 5
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 13
+      - 7
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 22
+      - 1
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 12
+      - 9
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 2
       - 21
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 21
-      - 29
+      - 24
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 29
-      - 30
+    - - 24
+      - 25
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 30
+    - - 25
       - 20
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 9
+    - - 4
       - 18
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 18
+      - 26
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 26
+      - 27
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 27
+      - 17
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 6
+      - 15
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 15
+      - 28
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 28
+      - 29
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 29
+      - 14
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 8
+      - 30
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 30
+      - 8
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 30
       - 31
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 31
+      - 30
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 31
       - 32
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 32
-      - 17
+      - 31
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 3
+    - - 32
       - 33
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 33
-      - 3
+      - 32
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 5
+    - - 32
       - 34
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 34
-      - 5
+      - 32
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 8
+    - - 33
       - 35
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 35
-      - 8
+      - 33
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 10
-      - 36
+    - - 40
+      - 37
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 36
-      - 10
+    - - 37
+      - 40
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 41
       - 38
@@ -175,28 +184,28 @@ levels:
       - 42
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 43
-      - 40
+      - 37
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 40
+    - - 37
       - 43
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 44
+    - - 37
       - 38
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 38
+      - 37
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 38
+      - 39
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 39
+      - 38
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 47
       - 44
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 38
-      - 39
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 39
-      - 38
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 39
-      - 40
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 40
-      - 39
+    - - 44
+      - 47
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 48
       - 45
@@ -210,44 +219,44 @@ levels:
     - - 46
       - 49
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 50
-      - 47
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 47
-      - 50
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 37
-      - 45
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 45
-      - 37
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 45
-      - 46
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 46
-      - 45
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 46
-      - 47
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 47
-      - 46
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 44
-      - 37
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 37
+    - - 36
       - 44
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 37
-      - 16
+    - - 44
+      - 36
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 16
-      - 37
+    - - 44
+      - 45
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 11
-      - 16
+    - - 45
+      - 44
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 45
+      - 46
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 46
+      - 45
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 43
+      - 36
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 36
+      - 43
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 36
+      - 13
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 13
+      - 36
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 7
+      - 13
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 55
+      - 51
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 51
+      - 55
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 56
       - 52
@@ -267,11 +276,11 @@ levels:
     - - 54
       - 58
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 59
-      - 55
+    - - 50
+      - 51
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 55
-      - 59
+    - - 51
+      - 50
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 51
       - 52
@@ -291,332 +300,326 @@ levels:
     - - 54
       - 53
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 54
-      - 55
+    - - 50
+      - 22
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 55
-      - 54
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 51
-      - 25
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 25
-      - 51
+    - - 22
+      - 50
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 1
-      - 25
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 61
-      - 60
+      - 22
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 60
-      - 61
+      - 59
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 63
-      - 62
+    - - 59
+      - 60
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 62
-      - 63
+      - 61
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 65
-      - 64
+    - - 61
+      - 62
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 64
-      - 65
+      - 63
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 67
-      - 66
+    - - 63
+      - 64
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 66
-      - 67
+      - 65
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 69
-      - 68
+    - - 65
+      - 66
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 68
-      - 69
+      - 67
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 71
-      - 70
+    - - 67
+      - 68
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 70
-      - 71
+      - 69
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 73
-      - 72
+    - - 69
+      - 70
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 72
-      - 73
+      - 71
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 75
-      - 74
+    - - 71
+      - 72
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 74
-      - 75
+      - 73
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 77
-      - 76
+    - - 73
+      - 74
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 76
-      - 77
+      - 75
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 79
-      - 78
+    - - 75
+      - 76
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 78
+      - 77
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 77
+      - 78
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 79
+      - 59
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 59
       - 79
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 80
-      - 60
+      - 61
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 60
+    - - 61
       - 80
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 81
-      - 62
+      - 63
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 62
+    - - 63
       - 81
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 82
-      - 64
+      - 65
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 64
+    - - 65
       - 82
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 83
-      - 66
+      - 67
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 66
+    - - 67
       - 83
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 84
-      - 68
+      - 69
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 68
+    - - 69
       - 84
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 85
-      - 70
+      - 71
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 70
+    - - 71
       - 85
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 86
-      - 72
+      - 73
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 72
+    - - 73
       - 86
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 87
-      - 74
+      - 75
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 74
+    - - 75
       - 87
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 88
-      - 76
+      - 77
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 76
+    - - 77
       - 88
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 89
-      - 78
+      - 59
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 78
+    - - 59
       - 89
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 90
-      - 60
+    - - 59
+      - 61
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 60
-      - 90
+    - - 61
+      - 59
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 60
-      - 62
+    - - 61
+      - 63
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 62
-      - 60
+    - - 63
+      - 61
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 62
-      - 64
+    - - 63
+      - 65
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 64
-      - 62
+    - - 65
+      - 63
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 64
-      - 66
+    - - 65
+      - 67
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 66
-      - 64
+    - - 67
+      - 65
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 66
-      - 68
+    - - 67
+      - 69
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 68
-      - 66
+    - - 69
+      - 67
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 68
-      - 70
+    - - 69
+      - 71
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 70
-      - 68
+    - - 71
+      - 69
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 70
-      - 72
+    - - 71
+      - 73
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 72
-      - 70
+    - - 73
+      - 71
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 72
-      - 74
+    - - 73
+      - 75
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 74
-      - 72
+    - - 75
+      - 73
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 74
-      - 76
+    - - 75
+      - 77
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 76
-      - 74
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 76
-      - 78
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 78
-      - 76
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 92
-      - 91
+    - - 77
+      - 75
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 91
+      - 90
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 90
+      - 91
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 93
+      - 92
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 92
+      - 93
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 95
+      - 94
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 94
+      - 95
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 97
+      - 96
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 96
+      - 97
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 99
+      - 98
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 98
+      - 99
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 101
+      - 100
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 100
+      - 101
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 103
+      - 102
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 102
+      - 103
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 105
+      - 104
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 104
+      - 105
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 107
+      - 106
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 106
+      - 107
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 109
+      - 108
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 108
+      - 109
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 110
+      - 90
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 90
+      - 110
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 90
+      - 92
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 92
+      - 90
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 92
+      - 94
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 94
       - 92
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 94
-      - 93
+      - 96
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 93
+    - - 96
       - 94
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 96
-      - 95
+      - 98
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 95
+    - - 98
       - 96
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 98
-      - 97
+      - 100
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 97
+    - - 100
       - 98
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 100
-      - 99
+      - 102
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 99
+    - - 102
       - 100
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 102
-      - 101
+      - 104
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 101
+    - - 104
       - 102
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 104
-      - 103
+      - 106
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 103
+    - - 106
       - 104
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 106
-      - 105
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 105
-      - 106
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 108
-      - 107
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 107
       - 108
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 110
-      - 109
+    - - 108
+      - 106
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 109
+    - - 89
       - 110
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 111
-      - 91
+    - - 110
+      - 89
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 91
-      - 111
+    - - 110
+      - 9
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 91
-      - 93
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 93
-      - 91
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 93
-      - 95
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 95
-      - 93
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 95
-      - 97
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 97
-      - 95
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 97
-      - 99
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 99
-      - 97
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 99
-      - 101
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 101
-      - 99
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 101
-      - 103
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 103
-      - 101
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 103
-      - 105
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 105
-      - 103
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 105
-      - 107
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 107
-      - 105
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 107
-      - 109
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 109
-      - 107
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 90
-      - 111
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 111
-      - 90
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 111
-      - 12
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 12
-      - 111
+    - - 9
+      - 110
       - {is_bidirectional: false, speed_limit: 0.0}
     vertices:
     - - -84.0
@@ -628,13 +631,7 @@ levels:
     - - -58.4
       - 50.0
       - {name: ''}
-    - - -48.8
-      - 50.0
-      - {name: ''}
     - - -35.0
-      - 50.0
-      - {name: ''}
-    - - -23.8
       - 50.0
       - {name: ''}
     - - -13.1
@@ -643,16 +640,13 @@ levels:
     - - -5.0
       - 50.0
       - {name: ''}
-    - - 26.2
-      - 50.0
-      - {name: ''}
     - - 28.2
       - 50.0
       - {name: ''}
-    - - 51.2
+    - - 61.0
       - 50.0
       - {name: ''}
-    - - 61.0
+    - - 63.5
       - 50.0
       - {name: ''}
     - - 67.0
@@ -718,18 +712,24 @@ levels:
     - - 32.2
       - 85.5
       - {name: C3_exit}
-    - - -48.8
-      - 47.8
+    - - 63.5
+      - 25.0
+      - {name: ''}
+    - - 64.7
+      - 23.8
+      - {name: ''}
+    - - 64.7
+      - 22.2
+      - {name: ''}
+    - - 64.7
+      - 20.0
+      - {name: ''}
+    - - 62.8
+      - 22.2
       - {name: makeup_1, is_holding_point: true}
-    - - -23.8
-      - 47.8
-      - {name: makeup_2, is_holding_point: true}
-    - - 26.2
-      - 47.8
+    - - 62.8
+      - 20.0
       - {name: reclaim_1, is_holding_point: true}
-    - - 51.2
-      - 47.8
-      - {name: reclaim_2, is_holding_point: true}
     - - 61.0
       - 55.6
       - {name: ''}

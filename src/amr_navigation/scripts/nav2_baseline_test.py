@@ -6,7 +6,7 @@ and write the numbers as results.json and a one-page report index.html.
   ros2 run amr_navigation nav2_baseline_test.py --goals iw_hub_1:C3_load iw_hub_7:-60,70 --dwell 5
 
 Needs Isaac Sim (tools/run_isaac_bridge.sh --robots ...) and Nav2 for the same robots (fleet.launch.py robots:=...).
-A goal is a named waypoint of the Open-RMF nav graph (A1_load, makeup_2, park_11, ...) or "x,y" in world metres;
+A goal is a named waypoint of the Open-RMF nav graph (A1_load, makeup_1, park_11, ...) or "x,y" in world metres;
 after it every robot drives back to its spawn pose ("home"). Measured per leg: result, sim time, distance driven,
 straight-line distance, final position error; per robot: AMCL error against ground truth; for the fleet: closest
 approach between two robots and the real-time factor. Ground truth is the robot's spawn pose (robots.yaml) composed
@@ -34,7 +34,7 @@ from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 
-DEFAULT_GOALS = ['iw_hub_1:reclaim_2', 'iw_hub_7:A1_load', 'iw_hub_11:C3_load', 'iw_hub_27:makeup_2']
+DEFAULT_GOALS = ['iw_hub_1:reclaim_1', 'iw_hub_7:A1_load', 'iw_hub_11:C3_load', 'iw_hub_27:makeup_1']
 STATUS = {GoalStatus.STATUS_SUCCEEDED: 'succeeded', GoalStatus.STATUS_ABORTED: 'aborted',
           GoalStatus.STATUS_CANCELED: 'canceled'}
 

@@ -1,7 +1,7 @@
 """Send one (or more) bag runs to Open-RMF.
 
   ros2 run amr_fleet_tasks dispatch_bag_run --type departure --stand B2                  # make-up dock -> B2
-  ros2 run amr_fleet_tasks dispatch_bag_run --type arrival --stand C3 --dock reclaim_2    # C3 -> reclaim_2
+  ros2 run amr_fleet_tasks dispatch_bag_run --type arrival --stand C3 --dock reclaim_1    # C3 -> reclaim_1
   ros2 run amr_fleet_tasks dispatch_bag_run --type departure --stand A1 --count 3          # three robots' worth
   ros2 run amr_fleet_tasks dispatch_bag_run --type arrival --stand C3 --print              # show the JSON only
 """

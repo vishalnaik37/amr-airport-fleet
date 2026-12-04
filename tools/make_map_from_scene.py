@@ -5,11 +5,20 @@
   ~/isaacsim/python.sh tools/make_map_from_scene.py --scene scene/x.usd --out src/amr_navigation/maps/x
 
 Every face of the static scene that crosses the robots' height band (--z-min..--z-max: the 2D LiDARs at 0.163 m,
-the chassis and the lift) is drawn as occupied; everything else inside --bounds is free. The map frame is the Isaac
-Sim world frame, so no alignment is needed (unlike a SLAM map, see prepare_map.py). Left out: the AMRs themselves,
-lane paint and ground markings, the ground plane, and, unless --with-avatars, the passengers and staff
-(/World/Avatars), which the bridge can leave out (--no-avatars) and which move in later scenarios.
-Writes <out>.pgm and <out>.yaml (trinary, Nav2 map_server format).
+the chassis and the lift) is drawn as occupied; everything else inside --bounds is free. --z-min sits just above
+the LiDARs and the terminal's raised floors (forecourt slab 0.15 m, hall floor 0.16 m): the LiDARs look over those
+edges and the terminal has no colliders, so robots drive across them (the hatch and the loading lane's dock box lie on
+the forecourt slab). The map frame is the Isaac Sim world frame, so no alignment is needed (unlike a SLAM map, see
+prepare_map.py). Left out: the AMRs themselves, lane paint and ground markings, the ground plane, and, unless
+--with-avatars, the passengers and staff (/World/Avatars), which the bridge can leave out (--no-avatars) and which
+move in later scenarios. Writes <out>.pgm and <out>.yaml (trinary, Nav2 map_server format).
+
+It only reads the stage. When pxr, numpy and PIL can be imported it uses them directly; otherwise it starts a headless
+SimulationApp for them (python.sh, as above). To run it beside another Isaac Sim, with Isaac Sim's own USD libraries:
+
+  L=~/isaacsim/extscache/omni.usd.libs-*; P=~/isaacsim/extscache/omni.kit.pip_archive-*/pip_prebundle
+  LD_LIBRARY_PATH=$(echo $L)/bin PYTHONPATH=$(echo $L):$(echo $P) ~/isaacsim/kit/python/bin/python3 \
+    tools/make_map_from_scene.py
 """
 import argparse
 import os
@@ -30,7 +39,9 @@ def parse_args():
     ap.add_argument("--bounds", type=float, nargs=4, metavar=("XMIN", "YMIN", "XMAX", "YMAX"),
                     default=[-95.0, -35.0, 112.0, 102.0],
                     help="world rectangle of the map (default: the painted lanes, stands and the east depot)")
-    ap.add_argument("--z-min", type=float, default=0.05, help="lowest obstacle height that matters (m)")
+    ap.add_argument("--z-min", type=float, default=0.17,
+                    help="faces must reach above this height to count (m; default 0.17, above the LiDARs at 0.163 m "
+                         "and the 0.15 m forecourt slab)")
     ap.add_argument("--z-max", type=float, default=1.2, help="highest obstacle height that matters (m)")
     ap.add_argument("--with-avatars", action="store_true", help="draw /World/Avatars as obstacles too")
     return ap.parse_args()
@@ -116,9 +127,15 @@ def main():
     if not scene.is_file():
         sys.exit(f"scene does not exist: {scene}")
 
-    from isaacsim import SimulationApp
+    try:
+        import numpy  # noqa: F401
+        import PIL  # noqa: F401
+        from pxr import Usd  # noqa: F401
+        app = None                                # plain USD is enough: the stage is read, not rendered
+    except ImportError:
+        from isaacsim import SimulationApp
 
-    app = SimulationApp({"headless": True})       # provides pxr; the stage is read with plain USD, not rendered
+        app = SimulationApp({"headless": True})   # provides pxr, numpy and PIL
     try:
         import numpy as np
         from PIL import Image
@@ -143,7 +160,8 @@ def main():
         print(f"{out.with_suffix('.yaml')}: {grid.shape[1]} x {grid.shape[0]} cells at {args.resolution} m, "
               f"{grid.mean() * 100:.1f} % occupied ({meshes} meshes, {boxes} boxes)", flush=True)
     finally:
-        app.close()
+        if app is not None:
+            app.close()
 
 
 if __name__ == "__main__":

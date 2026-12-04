@@ -244,6 +244,8 @@ ros2 run amr_navigation nav2_baseline_test.py                                   
   passengers, so they are never loaded (all 40 robots with 80 LiDARs plus the avatars take very long to load).
 * `maps/airport_v5.yaml` is generated from the scene geometry at robot height, in world coordinates, by
   `~/isaacsim/python.sh tools/make_map_from_scene.py` (~9 min); a SLAM map (above) can replace it.
+* The committed results (4 Dec) were recorded before the docks moved to the baggage hatch: their `reclaim_2` and
+  `makeup_2` goals were the old concourse-door docks. The default goals are now `reclaim_1` and `makeup_1`.
 * Isaac Sim publishes each LiDAR scan as the slice of the rotation swept in one sim frame (60° at 60 Hz).
   `lidar_merger.launch.py` therefore runs a `scan_accumulator.py` per LiDAR that assembles full rotations before
   merging (`accumulate:=false` turns it off). Without it AMCL drifted metres off on the apron and long legs aborted.
@@ -273,8 +275,10 @@ The graph follows the lane markings of `scene/airport_scene_v5.usd`. One-way loo
 terminal's north face) and Lane 2 east (y 54, by the stands), joined at x −84 and x 104, plus cross-overs
 Lane 2 → Lane 1 at x −35, −5 and 61. Each stand (A1, B2, C3) has a painted entry lane from Lane 1, across Lane 2, up
 to `<stand>_load` (y 85.5, beside the aircraft), a link east to `<stand>_exit` and a painted exit lane back to
-Lane 2. Docks `makeup_1..2` (departure bags) and `reclaim_1..2` (arrival bags) sit outside the concourse's four
-north doors on short spurs from Lane 1. Every robot has a bay `park_<id>`, which is also its charger: its
+Lane 2. Docks `makeup_1` (departure bags) and `reclaim_1` (arrival bags) are at the terminal's baggage hatch
+(`/World/wall_hatch`, hall east wall x 61, where the baggage chute comes out): a two-way spur runs from Lane 1 down the
+painted loading lane (x 63.5) into its dock box (y 19.5–24), and the docks sit side by side facing the hatch
+(x 62.8, y 22.2 and 20.0). More dock groups can be added under `docks` in the layout. Every robot has a bay `park_<id>`, which is also its charger: its
 `robots.yaml` `bay`, or its spawn pose when it has none. Bays are grouped into parking lots (`parking` in
 `config/airside_layout.yaml`):
 
@@ -308,7 +312,7 @@ simply not used. Then send work (terminal 3):
 
 ```bash
 ros2 run amr_fleet_tasks dispatch_bag_run --type departure --stand B2               # makeup dock -> B2
-ros2 run amr_fleet_tasks dispatch_bag_run --type arrival --stand C3 --dock reclaim_2   # C3 -> reclaim_2
+ros2 run amr_fleet_tasks dispatch_bag_run --type arrival --stand C3 --dock reclaim_1   # C3 -> reclaim_1
 ros2 run amr_fleet_tasks flight_scheduler --dry_run                                   # show the sample timetable
 ros2 run amr_fleet_tasks flight_scheduler                                             # send it (config/flights.yaml)
 ```
