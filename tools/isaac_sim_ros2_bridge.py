@@ -14,6 +14,11 @@ scene/airport_scene_v5.usd with 40 robots) are only opened and played: their rob
 and the scene publishes /clock itself. In such a scene --robots keeps only some robots (e.g. --robots 1,7,11,27 or
 1-4) and --no-avatars leaves out the passengers and staff (/World/Avatars): both open the scene through a temporary
 wrapper layer that deactivates the rest, so they are never loaded. The scene files are not modified.
+
+--record out.mp4 (ROS-ready scenes) records the run as a video: a chase camera behind --record-robot and a camera
+high above it (or a fixed overview camera, --record-overview), side by side, one frame per 1/--record-fps of simulation time (so the video plays at simulation
+speed, however slowly Isaac Sim runs). Recording stops when --record-stop-file appears or after --record-max-seconds
+of simulation time, and Isaac Sim then exits (tools/record_lane_drive.sh drives a robot along the lanes meanwhile).
 """
 
 import argparse
@@ -169,6 +174,85 @@ def wrapper_layer(scene_path, keep_ids, no_avatars):
     return Path(path), [present[i] for i in keep]
 
 
+def record(stage, args, simulation_app):
+    """Play and record the chase and overview views into args.record until the stop file or the time limit."""
+    import shutil
+    import subprocess
+
+    import numpy as np
+    import omni.replicator.core as rep
+    import omni.timeline
+    from pxr import Gf, UsdGeom
+
+    if shutil.which("ffmpeg") is None:
+        raise RuntimeError("--record needs ffmpeg (sudo apt install ffmpeg)")
+    chassis = f"/World/AMRs/iw_hub_{args.record_robot}/iw_hub/chassis"
+    if not stage.GetPrimAtPath(chassis).IsValid():
+        raise RuntimeError(f"--record-robot {args.record_robot}: {chassis} is not in the stage (see --robots)")
+    w, h = (int(v) for v in args.record_size.lower().split("x"))
+
+    def camera(path, eye, target, focal_length):
+        cam = UsdGeom.Camera.Define(stage, path)
+        cam.CreateFocalLengthAttr(focal_length)
+        cam.CreateClippingRangeAttr(Gf.Vec2f(0.05, 2000.0))
+        look = Gf.Matrix4d().SetLookAt(Gf.Vec3d(*eye), Gf.Vec3d(*target), Gf.Vec3d(0, 0, 1))
+        UsdGeom.Xformable(cam).AddTransformOp().Set(look.GetInverse())      # USD cameras look down -Z
+        return path
+
+    # cameras riding on the chassis (x forward, z up): 6 m behind and 3 m up, looking just ahead of the robot; and
+    # 18 m up, looking down at it (forward = up in the image)
+    cameras = [camera(f"{chassis}/record_chase_camera", (-6.0, 0.0, 3.0), (3.0, 0.0, 0.3), 16.0)]
+    if args.record_overview == "above":
+        cameras.append(camera(f"{chassis}/record_above_camera", (-3.0, 0.0, 18.0), (1.5, 0.0, 0.0), 18.0))
+    else:
+        view = [float(v) for v in args.record_overview.split(",")]
+        cameras.append(camera("/World/record_overview_camera", view[:3], view[3:], 18.0))
+    annotators = []
+    for path in cameras:
+        product = rep.create.render_product(path, (w, h))
+        annotator = rep.AnnotatorRegistry.get_annotator("rgb")
+        annotator.attach([product])
+        annotators.append(annotator)
+    out = Path(args.record).expanduser().resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    ffmpeg = subprocess.Popen(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w * len(cameras)}x{h}",
+         "-r", f"{args.record_fps:g}", "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)],
+        stdin=subprocess.PIPE)
+    stop_file = Path(args.record_stop_file).expanduser() if args.record_stop_file else None
+    if stop_file and stop_file.exists():
+        stop_file.unlink()
+    timeline = omni.timeline.get_timeline_interface()
+    timeline.play()
+    t0, frames, next_t, reason = None, 0, 0.0, "time limit"
+    print(f"recording {out} (chase camera on iw_hub_{args.record_robot} + {args.record_overview} view, {args.record_fps:g} fps of "
+          "simulation time)", flush=True)
+    try:
+        while simulation_app.is_running():
+            simulation_app.update()
+            t = timeline.get_current_time()
+            t0 = t if t0 is None else t0
+            if t - t0 + 1e-9 >= next_t:
+                images = [a.get_data() for a in annotators]
+                if all(getattr(im, "size", 0) for im in images):
+                    frame = np.concatenate([np.asarray(im)[:, :, :3] for im in images], axis=1)
+                    ffmpeg.stdin.write(np.ascontiguousarray(frame, dtype=np.uint8).tobytes())
+                    frames += 1
+                    next_t += 1.0 / args.record_fps
+                    if frames % int(args.record_fps * 10) == 0:
+                        print(f"  {frames} frames, {t - t0:.0f} s of simulation time", flush=True)
+            if stop_file and stop_file.exists():
+                reason = f"{stop_file} appeared"
+                break
+            if t - t0 >= args.record_max_seconds:
+                break
+    finally:
+        ffmpeg.stdin.close()
+        ffmpeg.wait()
+    print(f"recorded {out}: {frames} frames, {frames / args.record_fps:.1f} s (stopped: {reason})", flush=True)
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -216,6 +300,16 @@ def parse_args():
         action="store_true",
         help="ROS-ready scenes only: leave out /World/Avatars (passengers and staff), which load slowly",
     )
+    rec = parser.add_argument_group("recording (ROS-ready scenes)")
+    rec.add_argument("--record", default=None, metavar="OUT.mp4", help="record a video of the run (needs ffmpeg)")
+    rec.add_argument("--record-robot", type=int, default=1, help="robot id the chase camera follows (default 1)")
+    rec.add_argument("--record-size", default="960x540", help="size of each of the two views (default 960x540)")
+    rec.add_argument("--record-fps", type=float, default=30.0, help="frames per second of simulation time")
+    rec.add_argument("--record-overview", default="above", metavar="above|EX,EY,EZ,TX,TY,TZ",
+                     help="second view: 'above' (default) follows the robot from 18 m up; or a fixed camera at "
+                     "EX,EY,EZ looking at TX,TY,TZ (world metres), e.g. 45,28,40,44,68,0 over the terminal")
+    rec.add_argument("--record-stop-file", default=None, help="stop recording when this file exists")
+    rec.add_argument("--record-max-seconds", type=float, default=600.0, help="stop after this much simulation time")
     args, _ = parser.parse_known_args()
     scene_path = Path(args.scene).expanduser().resolve()
     if not scene_path.is_file():
@@ -237,6 +331,8 @@ def main():
         app_utils.enable_extension("isaacsim.ros2.bridge")
         app_utils.enable_extension("isaacsim.sensors.physics.nodes")
         app_utils.enable_extension("isaacsim.robot.wheeled_robots.nodes")
+        if args.record:
+            app_utils.enable_extension("omni.replicator.core")
         simulation_app.update()
 
         open_path = scene_path
@@ -268,6 +364,9 @@ def main():
                       flush=True)
             print(f"Isaac Sim ROS 2 bridge ready: {len(robots)} robots; {ROS_READY_GRAPH} publishes /clock and "
                   "/<robot>/joint_states; each robot's graphs publish its LiDARs, odometry and /tf.", flush=True)
+            if args.record:
+                record(stage, args, simulation_app)
+                return
             app_utils.play()
             while simulation_app.is_running():
                 simulation_app.update()

@@ -254,6 +254,21 @@ ros2 run amr_navigation nav2_baseline_test.py                                   
   merging (`accumulate:=false` turns it off). Without it AMCL drifted metres off on the apron and long legs aborted.
 * `--goals iw_hub_1:C3_load iw_hub_7:-60,70 ...` picks other goals (nav graph waypoints or `x,y`).
 
+### Lane drive video
+
+One robot drives along the Open-RMF lanes (no Nav2 or Open-RMF: the shortest lane route, followed with pure pursuit on
+the robot's odometry) while Isaac Sim records it:
+
+```bash
+tools/record_lane_drive.sh                      # iw_hub_1: its bay -> C3_load (~84 m, ~2 min of simulation, ~6 min wall)
+tools/record_lane_drive.sh 7 A1_load            # any robot id and nav graph waypoint
+```
+
+Isaac Sim runs headless with only that robot and no avatars; the video, `docs/results/lane_drive/iw_hub_<id>_<goal>.mp4`,
+shows a chase camera and a camera 18 m above the robot side by side, at simulation speed. The pieces can be used on
+their own: `isaac_sim_ros2_bridge.py --record out.mp4 --record-robot N` (see `--help`) records any run, and
+`ros2 run amr_navigation lane_drive.py --robot iw_hub_N --goal <waypoint>` drives a robot along the lanes.
+
 ### Adding robots
 
 Add an entry to `config/robots.yaml` (name `iw_hub_N`, id `N`, spawn pose) and rebuild. The robot must exist in
