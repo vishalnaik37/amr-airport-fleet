@@ -22,6 +22,9 @@ __pycache__/
 # not used by this project (left over from earlier ros2_control experiments)
 src/topic_based_ros2_control/
 
+# textures of scene/airport_scene_v5.usd (~1.8 GB, unpacked from airport_scene_5amr_v4.usdz): share alongside the repo
+scene/textures/
+
 # scenes extracted from .usdz exports by tools/make_scene_ros_ready.py (~2 GB: over GitHub's free LFS quota);
 # the small ROS 2 wrapper layer is tracked, the scene layers and assets are shared outside git
 scene/archive/airport_scene_5amr_v3/*

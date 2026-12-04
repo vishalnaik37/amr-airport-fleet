@@ -27,6 +27,9 @@ tools/run_isaac_bridge.sh
 
 Opens the airport scene `scene/airport_scene_v5.usd` (40 AMRs `iw_hub_1..40`, already ROS-ready: each listens on
 `/cmd_vel_iw_N`, and the scene publishes `/clock` and `/iw_hub_N/joint_states` for robots 1–5) and presses Play.
+The scene is one self-contained file (flattened, 137 MB) plus its textures in `scene/textures/` (1.8 GB, not in
+git: copy that folder next to the scene). Older scenes are in `scene/archive/`, among them
+`airport_scene_v5_layered.usd`, the earlier v5 that sub-layered `airport_scene_5amr_v4.usdz`.
 Wait for `Isaac Sim ROS 2 bridge ready` in the output. The single-robot scene is still available with
 `--scene scene/archive/merge_airport.usd`. Add `--headless` to run without the Isaac Sim window.
 
