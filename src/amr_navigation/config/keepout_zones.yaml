@@ -1,7 +1,7 @@
 # Keep-out zones for Nav2, in Isaac Sim world coordinates (metres) = the aligned airport map's frame.
 # Robots never plan or drive inside these areas. Turn them into a costmap mask after every new map:
 #
-#   ros2 run amr_navigation make_keepout_mask.py --map src/amr_navigation/maps/airport.yaml \
+#   ros2 run amr_navigation make_keepout_mask.py --map src/amr_navigation/maps/airport_v5.yaml \
 #     --zones src/amr_navigation/config/keepout_zones.yaml --out src/amr_navigation/maps/keepout_mask.yaml
 #
 # The LiDARs scan 8 cm above the ground and only see the aircraft tyres, so without these zones Nav2 would plan

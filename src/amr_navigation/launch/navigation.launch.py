@@ -100,8 +100,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('robots', default_value='all', description="'all' or comma-separated robot names"),
         DeclareLaunchArgument('robots_file', default_value=os.path.join(share, 'config', 'robots.yaml')),
-        DeclareLaunchArgument('map', default_value=os.path.join(share, 'maps', 'airport.yaml'),
-                              description='Airport map (origin aligned with the Isaac Sim world)'),
+        DeclareLaunchArgument('map', default_value=os.path.join(share, 'maps', 'airport_v5.yaml'),
+                              description='Airport map in Isaac Sim world coordinates (default: maps/airport_v5.yaml, from the scene)'),
         DeclareLaunchArgument('params_template', default_value=os.path.join(share, 'config', 'nav2_template.yaml')),
         DeclareLaunchArgument('keepout_mask', default_value=os.path.join(share, 'maps', 'keepout_mask.yaml'),
                               description='Keep-out mask from make_keepout_mask.py (aligned with the map)'),

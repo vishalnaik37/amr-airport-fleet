@@ -3,7 +3,7 @@
 Start Isaac Sim first, then:
   ros2 launch amr_fleet_bringup fleet_bringup.launch.py robots:=iw_hub_1     # robots present in the scene
   ros2 launch amr_fleet_bringup fleet_bringup.launch.py                      # all 40 in robots.yaml
-  ros2 launch amr_fleet_bringup fleet_bringup.launch.py rviz:=false map:=/path/to/airport.yaml
+  ros2 launch amr_fleet_bringup fleet_bringup.launch.py rviz:=false map:=/path/to/map.yaml
 
 Then send work:
   ros2 run amr_fleet_tasks dispatch_bag_run --type departure --stand B2
@@ -26,7 +26,7 @@ def generate_launch_description():
     L = LaunchConfiguration
     return LaunchDescription([
         DeclareLaunchArgument('robots', default_value='all', description="'all' or comma-separated robot names"),
-        DeclareLaunchArgument('map', default_value=os.path.join(nav, 'maps', 'airport.yaml')),
+        DeclareLaunchArgument('map', default_value=os.path.join(nav, 'maps', 'airport_v5.yaml')),
         DeclareLaunchArgument('keepout_mask', default_value=os.path.join(nav, 'maps', 'keepout_mask.yaml')),
         DeclareLaunchArgument('rviz', default_value='true'),
         DeclareLaunchArgument('navigation', default_value='true',

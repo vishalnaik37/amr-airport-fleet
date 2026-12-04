@@ -161,6 +161,18 @@ All 40 robots exist in `scene/airport_scene_v5.usd` at their `robots.yaml` spawn
 
 ### 1. Map the airport (once)
 
+The default map of every launch file is `maps/airport_v5.yaml`, built from the scene geometry at robot height and
+already in Isaac Sim world coordinates (no driving, no alignment). Rebuild it when the scene changes (~9 min):
+
+```bash
+~/isaacsim/python.sh tools/make_map_from_scene.py      # scene/airport_scene_v5.usd -> src/amr_navigation/maps/airport_v5
+ros2 run amr_navigation make_keepout_mask.py --map src/amr_navigation/maps/airport_v5.yaml \
+  --zones src/amr_navigation/config/keepout_zones.yaml --out src/amr_navigation/maps/keepout_mask.yaml
+cbs        # installs the new map and keep-out mask
+```
+
+Alternatively, map it with SLAM and pass the result as `map:=` to the launch files:
+
 ```bash
 tools/run_isaac_bridge.sh --cmd-vel-topic cmd_vel_iw_1                       # terminal 1: Isaac Sim
 ros2 launch amr_navigation slam.launch.py                                     # terminal 2: merger + SLAM
@@ -184,7 +196,8 @@ cbs        # installs the new map and keep-out mask
 SLAM starts the map where that robot stood, facing the way it faced, so the script rotates the map by YAW and shifts it
 by (X, Y) to get Isaac Sim world coordinates, which is what `robots.yaml` and AMCL use. The script also grows the map to cover every spawn
 point: SLAM leaves out open apron where the LiDAR hits nothing, and Nav2 cannot plan for a robot standing outside the
-map. The `maps/airport.yaml` in the repo today is an early, almost empty test map; make a new one before navigating.
+map. The `maps/airport.yaml` in the repo is an early SLAM test map of a small area (x -23..15, y -33..37) that
+does not reach the v5 lanes and stands.
 
 ### 2. Navigate
 
@@ -223,7 +236,7 @@ against ground truth, closest approach between robots, real-time factor, tracks 
 ```bash
 tools/run_isaac_bridge.sh --headless --robots 1,7,11,27 --no-avatars                 # terminal 1: loads in < 1 min
 ros2 launch amr_navigation fleet.launch.py robots:=iw_hub_1,iw_hub_7,iw_hub_11,iw_hub_27 \
-  map:=$(ros2 pkg prefix amr_navigation)/share/amr_navigation/maps/airport_v5.yaml keepout:=false rviz:=false
+  keepout:=false rviz:=false
 ros2 run amr_navigation nav2_baseline_test.py                                         # terminal 3, ~12 min wall
 ```
 
