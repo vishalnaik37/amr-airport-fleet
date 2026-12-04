@@ -3,54 +3,68 @@
 #
 #   ros2 run amr_rmf_maps generate_nav_graph.py            # writes src/amr_rmf_maps/nav_graphs/0.yaml
 #
-# Positions follow scene/airport_scene_5amr_v3 (same airport as scene/merge_airport.usd): terminal north face at
-# y ~ 27, aircraft at y 62..100. Regenerate the graph when the scene or robots.yaml changes.
+# Positions follow the lane markings of scene/airport_scene_v5.usd (/World/AMR_Lanes): the concourse is a closed box
+# at x -60..62, y 26.5..47 with its doors on the north face (y 46.4); aircraft stand at y 62..100. Regenerate the
+# graph when the scene or robots.yaml changes.
 #
-#                                                                       north lot: iw_hub_1..5 (x 57-59, y 57.5-61.5)
-#                                                                         | spine x 61 (two-way)
-#           Lane 2  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<  (y 38, west)
-#   west    ^      stands: down lane from Lane 1, crossing Lane 2, to <stand>_load; <stand>_exit, up lane to Lane 2    v  east
-#   loop    ^                        cross-overs: Lane 2 -> Lane 1                                                    v  loop
-#           Lane 1  >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  (y 33, east)
-#                   make-up docks / reclaim docks on short spurs (y 29.5)          spine x 67 -> bay grid: iw_hub_6..40
+#   y 85.5   A1_load -> A1_exit         B2_load -> B2_exit          C3_load -> C3_exit        (aircraft y 62..100)
+#              ^ -58.4    | -54.4          ^ -13.1    | -9.1           ^ 28.2     | 32.2     north lot iw_hub_1..6
+#              |          v                |          v                |          v          (charging area)
+#   y 54  Lane 2  >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  | spine x 61
+#   y 50  Lane 1  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<  | spine x 67
+#   west lot iw_hub_7..10   makeup_1  makeup_2                 reclaim_1    reclaim_2         east depot iw_hub_11..40
+#   (x -78, spine x -76)    (-48.8)   (-23.8)                  (26.2)       (51.2)            (x 70..97, y 37..43)
+#   y 46.5  ===================== concourse north face, doors ==========================
 
 level: L1
 building_name: airport
 
-lane1_y: 33.0          # one-way east, next to the terminal
-lane2_y: 38.0          # one-way west, next to the stands
-west_x: -90.0          # west loop connector: Lane 2 -> Lane 1
-east_x: 104.0          # east loop connector: Lane 1 -> Lane 2
-crossovers_x: [-5.0, 61.0]   # extra links Lane 2 -> Lane 1 (shorten return trips); x 61 is also the north lot spine
+lane1_y: 50.0          # painted Lane1_outbound, next to the terminal
+lane2_y: 54.0          # painted Lane2_return, next to the stands
+lane1_heading: west    # Lane 1 runs west and Lane 2 east (how the scene's robots face on them)
+west_x: -84.0          # west loop connector: Lane 1 -> Lane 2 (painted lanes end at x -85)
+east_x: 104.0          # east loop connector: Lane 2 -> Lane 1 (painted lanes end at x 105)
+crossovers_x: [-35.0, -5.0, 61.0]   # extra links Lane 2 -> Lane 1 (shorten return trips), clear of the boarding
+                                    # bridge supports between the lanes at x ~ -39, 2, 38; x 61 is also the north lot spine
 
-stands:                # x = aircraft centre; robots enter at x - lane_offset and leave at x + lane_offset
-  - {name: A1, x: -62.24, kind: departure}
-  - {name: B2, x: -17.01, kind: departure}
-  - {name: C3, x: 24.40, kind: arrival}
-stand_load_y: 59.0     # loading points, just outside the aircraft keep-out zones (y >= 61.2)
-stand_lane_offset: 6.0
+# Stands: x = centre line between the stand's two painted lanes. Robots enter on the west lane (x - lane_offset,
+# from Lane 1 across Lane 2) and leave on the east lane (x + lane_offset, onto Lane 2). Names are the RMF task names
+# (flights.yaml); the scene's paint labels them the other way round (its Stand_A1 is at x 28-32).
+stands:
+  - {name: A1, x: -56.4, kind: departure}   # aircraft /World/airplane_02 (centre x -62.3)
+  - {name: B2, x: -11.1, kind: departure}   # aircraft /World/airplane_01 (centre x -17.1)
+  - {name: C3, x: 30.2, kind: arrival}      # aircraft /World/airplane    (centre x 24.4)
+stand_load_y: 85.5     # just south of the painted load box, where a baggage tractor is parked (y >= 86.8); leaves
+                       # room for the robot to turn in place (1.07 m swing) clear of it and of the main gear
+stand_lane_offset: 2.0
 
-docks:                 # terminal docks, each on a short two-way spur from Lane 1
-  y: 29.5
-  makeup: [-48.0, -40.0, -32.0]     # departure bags are loaded here: makeup_1..3
-  reclaim: [36.0, 44.0, 52.0]       # arrival bags are dropped here: reclaim_1..3
+docks:                 # terminal docks outside the concourse doors, each on a short two-way spur south from Lane 1
+  y: 47.8              # robot can turn in place (1.07 m swing) clear of the doors (y 46.47) and of Lane 1 traffic
+  makeup: [-48.8, -23.8]            # departure bags are loaded here: makeup_1..2 (west door pairs)
+  reclaim: [26.2, 51.2]             # arrival bags are dropped here: reclaim_1..2 (east door pairs)
 
-# Parking lots. Bays come from robots.yaml spawn poses (one bay + charger per robot: park_<id>); each lot takes the
-# robots whose id is in its `ids` range, and every robot must be in exactly one lot.
+# Parking lots. Bays come from robots.yaml (`bay`, else the spawn pose; one bay + charger per robot: park_<id>); each
+# lot takes the robots whose id is in its `ids` range, and every robot must be in exactly one lot.
 #   kind: rows     bays in rows (same y); an aisle between each pair of rows, a spine along x = spine_x joining the
 #                  aisles to Lane 1 (the lot is south of the lanes), plus a Lane 2 -> Lane 1 link there
 #   kind: columns  bays in columns (same x); each column has an aisle on its outer side (aisle_offset from the bays),
 #                  a cross aisle cross_offset south of the first row joins them, and a two-way spine along
 #                  x = spine_x runs from it down across Lane 2 to Lane 1 (the lot is north of the lanes)
 parking:
-  - name: north        # iw_hub_1..5 as placed in scene/airport_scene_5amr_v3: columns x 57 and 59, 2 m apart, facing +y
-    ids: [1, 5]
+  - name: north        # iw_hub_1..6 where the scene has them, in the painted charging area: columns x 57 and 59
+    ids: [1, 6]
     kind: columns
     aisle_offset: 2.0  # aisles at x 55 (west column) and x 61 (east column)
-    cross_offset: 2.5  # cross aisle at y 55, clear of the first row's tails (y 56.5)
+    cross_offset: 1.9  # cross aisle at y 55.6: clear of Lane 2 traffic (y <= 54.3) and of the first row's tails (56.5)
     spine_x: 61.0
-  - name: grid         # iw_hub_6..40: 10 x 4 grid east of the terminal, 3 m apart, facing +x
-    ids: [6, 40]
+  - name: west         # iw_hub_7..10 where the scene has them: one column at x -78, facing +y
+    ids: [7, 10]
+    kind: columns
+    aisle_offset: 2.0  # aisle at x -76 (east of the column), which is also the spine
+    cross_offset: 1.9  # cross aisle at y 55.6
+    spine_x: -76.0
+  - name: depot        # iw_hub_11..40 (they start on the lanes and stands): 3 rows x 10 bays east of the terminal,
+    ids: [11, 40]      # 3 m apart, facing +x (robots.yaml `bay`)
     kind: rows
-    aisle_offset: 1.5  # aisles run between pairs of bay rows
-    spine_x: 67.0
+    aisle_offset: 1.5  # aisles run between pairs of bay rows (y 38.5) and north of the lone row (y 44.5)
+    spine_x: 67.0      # east of the painted loading lane (x 61.5..65.5) and the terminal's east wall (x 62)

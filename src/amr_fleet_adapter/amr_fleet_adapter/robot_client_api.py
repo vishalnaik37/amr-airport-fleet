@@ -30,8 +30,8 @@ class RobotState:
     def __init__(self, robot, initial_soc):
         self.name = robot['name']
         self.id = robot['id']
-        spawn = robot.get('spawn', {})
-        self.charger_xy = (float(spawn.get('x', 0.0)), float(spawn.get('y', 0.0)))
+        bay = robot.get('bay') or robot.get('spawn', {})    # park_<id> in the nav graph (generate_nav_graph.py)
+        self.charger_xy = (float(bay.get('x', 0.0)), float(bay.get('y', 0.0)))
         self.pose = None              # [x, y, yaw] in the map frame
         self.covariance = 0.0
         self.soc = initial_soc

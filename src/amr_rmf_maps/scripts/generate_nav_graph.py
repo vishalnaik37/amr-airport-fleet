@@ -5,16 +5,20 @@
   ros2 run amr_rmf_maps generate_nav_graph.py --out /tmp/0.yaml --robots /path/to/robots.yaml
 
 Graph (world coordinates, map frame):
-  * Lane 1 one-way east and Lane 2 one-way west, joined at both ends into a loop, plus cross-overs Lane 2 -> Lane 1.
+  * Lane 1 and Lane 2, one-way in opposite directions (layout `lane1_heading`: Lane 1 runs east by default, or
+    west), joined at both ends into a loop, plus cross-overs Lane 2 -> Lane 1.
   * Per stand: down lane Lane 1 -> crossing on Lane 2 -> <stand>_load; <stand>_load -> <stand>_exit -> Lane 2.
   * Terminal docks makeup_N / reclaim_N on two-way spurs from Lane 1.
-  * One parking bay per robot (park_<id>, also its charger) at the robot's spawn pose, in parking lots: two-way
-    aisles beside the bays and a two-way spine to the lanes (layout `parking`: `rows` lots south of the lanes,
-    `columns` lots north of them).
+  * One parking bay per robot (park_<id>, also its charger) at the robot's `bay` (robots.yaml; its spawn pose when it
+    has none), in parking lots: two-way aisles beside the bays and a two-way spine to the lanes (layout `parking`:
+    `rows` lots south of the lanes, `columns` lots north of them).
+  * Warns about every robot whose spawn pose is more than --max-merge metres from the graph: the fleet adapter
+    cannot place it on the graph when it joins.
 Named waypoints are what tasks use: makeup_1..3, reclaim_1..3, A1_load, B2_load, C3_load, ..., park_1..park_N.
 """
 import argparse
 import os
+import sys
 from collections import OrderedDict
 
 import yaml
@@ -62,17 +66,22 @@ def assign_lots(parking, robots):
     return [(lot, members) for lot, members in lots if members]
 
 
+def bay_xy(r):
+    """Where the robot parks and charges: its `bay` in robots.yaml, else its spawn pose."""
+    b = r.get('bay') or r['spawn']
+    return float(b['x']), float(b['y'])
+
+
 def bay(g, r):
-    return g.v(float(r['spawn']['x']), float(r['spawn']['y']), f"park_{r['id']}", is_parking_spot=True,
-               is_charger=True, is_holding_point=True)
+    return g.v(*bay_xy(r), f"park_{r['id']}", is_parking_spot=True, is_charger=True, is_holding_point=True)
 
 
 def rows_lot(g, lot, robots, l1, l2):
     """Rows of bays (same y) south of the lanes; aisles between pairs of rows; spine x up to Lane 1."""
     spine = float(lot['spine_x'])
     rows = OrderedDict()
-    for r in sorted(robots, key=lambda r: (round(float(r['spawn']['y']), 2), float(r['spawn']['x']))):
-        rows.setdefault(round(float(r['spawn']['y']), 2), []).append(r)
+    for r in sorted(robots, key=lambda r: (round(bay_xy(r)[1], 2), bay_xy(r)[0])):
+        rows.setdefault(round(bay_xy(r)[1], 2), []).append(r)
     row_ys = list(rows)
     aisle_off = float(lot.get('aisle_offset', 1.5))
     heads = []
@@ -82,7 +91,7 @@ def rows_lot(g, lot, robots, l1, l2):
         aisle = {}
         for ry in pair:
             for r in rows[ry]:
-                x = float(r['spawn']['x'])
+                x = bay_xy(r)[0]
                 if x - spine < 1.5:
                     raise SystemExit(f"bay of {r['name']} at x={x} is too close to lot {lot['name']}'s spine "
                                      f"x={spine} (rows lots keep their bays east of the spine)")
@@ -100,10 +109,10 @@ def columns_lot(g, lot, robots, l1, l2, y1, y2):
     spine = float(lot['spine_x'])
     off = float(lot.get('aisle_offset', 2.0))
     cols = OrderedDict()
-    for r in sorted(robots, key=lambda r: (round(float(r['spawn']['x']), 2), float(r['spawn']['y']))):
-        cols.setdefault(round(float(r['spawn']['x']), 2), []).append(r)
+    for r in sorted(robots, key=lambda r: (round(bay_xy(r)[0], 2), bay_xy(r)[1])):
+        cols.setdefault(round(bay_xy(r)[0], 2), []).append(r)
     mid = sum(cols) / len(cols)
-    cross_y = min(float(r['spawn']['y']) for r in robots) - float(lot.get('cross_offset', 2.5))
+    cross_y = min(bay_xy(r)[1] for r in robots) - float(lot.get('cross_offset', 2.5))
     if cross_y - 1.5 < max(y1, y2):
         raise SystemExit(f"lot {lot['name']}: its cross aisle (y {cross_y}) must be north of the lanes")
     bottoms = {spine: g.v(spine, cross_y)}
@@ -111,7 +120,7 @@ def columns_lot(g, lot, robots, l1, l2, y1, y2):
         if len(cols) > 1 and abs(cx - mid) < 1e-6:
             raise SystemExit(f"lot {lot['name']}: column x={cx} has no outer side for its aisle (use 2 columns)")
         ax = cx - off if len(cols) > 1 and cx < mid else cx + off
-        aisle = [g.v(ax, float(r['spawn']['y'])) for r in members]
+        aisle = [g.v(ax, bay_xy(r)[1]) for r in members]
         for r, a in zip(members, aisle):
             g.lane(bay(g, r), a, two_way=True)
         bottoms[ax] = g.v(ax, cross_y)
@@ -142,12 +151,17 @@ def build(layout, robots):
             if b - a < 1.5:
                 raise SystemExit(f'junctions at x={a} and x={b} are closer than 1.5 m; move a stand, dock or link')
 
+    heading = layout.get('lane1_heading', 'east')
+    if heading not in ('east', 'west'):
+        raise SystemExit(f"lane1_heading must be east or west, not {heading!r}")
+    west = heading == 'west'
     l1 = {x: g.v(x, y1) for x in l1_x}
     l2 = {x: g.v(x, y2) for x in l2_x}
-    g.chain([l1[x] for x in l1_x])                     # Lane 1: east
-    g.chain([l2[x] for x in l2_x])                     # Lane 2: west
-    g.lane(l2[wx], l1[wx])                             # west loop connector
-    g.lane(l1[ex], l2[ex])                             # east loop connector
+    g.chain([l1[x] for x in sorted(l1_x, reverse=west)])       # Lane 1, in its direction of travel
+    g.chain([l2[x] for x in sorted(l2_x, reverse=not west)])   # Lane 2, the opposite way
+    l1_end, l2_end = (wx, ex) if west else (ex, wx)            # where each lane runs out
+    g.lane(l1[l1_end], l2[l1_end])                     # loop connector Lane 1 -> Lane 2
+    g.lane(l2[l2_end], l1[l2_end])                     # loop connector Lane 2 -> Lane 1
     for x in cross + spines:
         g.lane(l2[x], l1[x])                           # cross-overs Lane 2 -> Lane 1
 
@@ -173,6 +187,23 @@ def build(layout, robots):
     return g
 
 
+def off_graph(g, robots, limit):
+    """[(robot, distance)] for robots whose spawn pose is more than `limit` metres from every lane of the graph."""
+    def dist(p, a, b):
+        (px, py), (ax, ay), (bx, by) = p, a, b
+        L = (bx - ax) ** 2 + (by - ay) ** 2
+        t = 0.0 if L == 0 else max(0.0, min(1.0, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / L))
+        return ((px - ax - t * (bx - ax)) ** 2 + (py - ay - t * (by - ay)) ** 2) ** 0.5
+    segs = [(g.vertices[i][:2], g.vertices[j][:2]) for i, j, _ in g.lanes]
+    out = []
+    for r in robots:
+        p = (float(r['spawn']['x']), float(r['spawn']['y']))
+        d = min(dist(p, a, b) for a, b in segs)
+        if d > limit:
+            out.append((r, d))
+    return out
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     src_root = os.path.normpath(os.path.join(here, '..'))             # src/amr_rmf_maps when run from source
@@ -189,6 +220,9 @@ def main():
     ap.add_argument('--layout', default=os.path.join(share, 'config', 'airside_layout.yaml'))
     ap.add_argument('--robots', default=os.path.join(nav_share, 'config', 'robots.yaml'))
     ap.add_argument('--out', default=default_out)
+    ap.add_argument('--max-merge', type=float, default=1.0,
+                    help="fleet adapter's max_merge_lane_distance (m): spawn poses further than this from the graph "
+                         "are reported")
     a = ap.parse_args()
 
     with open(a.layout, 'r', encoding='utf-8') as f:
@@ -207,6 +241,9 @@ def main():
     named = [v[2]['name'] for v in g.vertices if v[2]['name']]
     print(f'{a.out}: {len(g.vertices)} waypoints ({len(named)} named), {len(g.lanes)} lanes; '
           f'chargers: {sum(1 for v in g.vertices if v[2].get("is_charger"))}')
+    for r, d in off_graph(g, robots, a.max_merge):
+        print(f"warning: {r['name']} spawns {d:.2f} m from the nav graph (more than {a.max_merge} m): the fleet "
+              "adapter will not be able to place it on the graph", file=sys.stderr)
 
 
 if __name__ == '__main__':

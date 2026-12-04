@@ -4,15 +4,20 @@
 #   name:  namespace and TF prefix (iw_hub_<id>/base_link, iw_hub_<id>/odom); also the robot's name in Open-RMF
 #   id:    suffix of the robot's Isaac Sim topics (/front_2d_lidar_iw_<id>, /cmd_vel_iw_<id>, /chassis/odom_iw_<id>,
 #          /iwhub_lift_<id>)
-#   spawn: pose in the Isaac Sim world, metres / radians. It is also the robot's parking bay and charger in the RMF
-#          nav graph (waypoint park_<id>), and AMCL's start pose, so the airport map must be aligned with the world
-#          (README, "Map the airport"). It must match where the robot stands in the scene.
+#   spawn: pose in the Isaac Sim world, metres / radians, where the robot stands in scene/airport_scene_v5.usd
+#          (/World/AMRs/iw_hub_<id>/iw_hub). AMCL's start pose, so the airport map must be aligned with the world
+#          (README, "Map the airport"). It must match the scene, and lie on an RMF nav graph lane (within the fleet
+#          adapter's max_merge_lane_distance) so the robot can join Open-RMF.
+#   bay:   optional; the robot's parking bay and charger in the RMF nav graph (waypoint park_<id>). Without it the
+#          spawn pose is the bay.
 #
 # Bays (parking lots in amr_rmf_maps/config/airside_layout.yaml):
-#   iw_hub_1..5   north lot, as placed in scene/airport_scene_5amr_v3: two columns (x 57, 59), 2 m apart, facing
-#                 north (+y). These five are the robots in the scene today.
-#   iw_hub_6..40  bay grid on the apron east of the terminal (x 82.95..97.95 and 70.95..97.95, y 4.79..13.79),
-#                 3 m apart, facing +x; not in the scene yet.
+#   iw_hub_1..6   north lot (the painted charging area): two columns (x 57, 59), 2 m apart, facing north (+y); they
+#                 start in their bays.
+#   iw_hub_7..10  west lot: one column at x -78, facing north; they start in their bays.
+#   iw_hub_11..40 east depot: rows y 43 (11..20), 40 (21..30) and 37 (31..40), x 70..97, 3 m apart, facing +x. They
+#                 start on the scene's lanes (11..17 on Lane 1, 27, 28, 32..40 on Lane 2) and stand lanes (18..26,
+#                 29..31), which are RMF routes, so they cannot park where they start.
 # Start a subset with  robots:=iw_hub_1,iw_hub_2,iw_hub_3,iw_hub_4,iw_hub_5.
 robots:
   - name: iw_hub_1
@@ -32,106 +37,136 @@ robots:
     spawn: {x: 57.0, y: 61.5, yaw: 1.5708}
   - name: iw_hub_6
     id: 6
-    spawn: {x: 85.95, y: 4.79, yaw: 0.0}
+    spawn: {x: 59.0, y: 61.5, yaw: 1.5708}
   - name: iw_hub_7
     id: 7
-    spawn: {x: 88.95, y: 4.79, yaw: 0.0}
+    spawn: {x: -78.0, y: 57.5, yaw: 1.5708}
   - name: iw_hub_8
     id: 8
-    spawn: {x: 91.95, y: 4.79, yaw: 0.0}
+    spawn: {x: -78.0, y: 59.5, yaw: 1.5708}
   - name: iw_hub_9
     id: 9
-    spawn: {x: 94.95, y: 4.79, yaw: 0.0}
+    spawn: {x: -78.0, y: 61.5, yaw: 1.5708}
   - name: iw_hub_10
     id: 10
-    spawn: {x: 97.95, y: 4.79, yaw: 0.0}
+    spawn: {x: -78.0, y: 63.5, yaw: 1.5708}
   - name: iw_hub_11
     id: 11
-    spawn: {x: 70.95, y: 7.79, yaw: 0.0}
+    spawn: {x: 50.0, y: 50.0, yaw: 3.1416}
+    bay: {x: 70.0, y: 43.0, yaw: 0.0}
   - name: iw_hub_12
     id: 12
-    spawn: {x: 73.95, y: 7.79, yaw: 0.0}
+    spawn: {x: 42.0, y: 50.0, yaw: 3.1416}
+    bay: {x: 73.0, y: 43.0, yaw: 0.0}
   - name: iw_hub_13
     id: 13
-    spawn: {x: 76.95, y: 7.79, yaw: 0.0}
+    spawn: {x: 34.0, y: 50.0, yaw: 3.1416}
+    bay: {x: 76.0, y: 43.0, yaw: 0.0}
   - name: iw_hub_14
     id: 14
-    spawn: {x: 79.95, y: 7.79, yaw: 0.0}
+    spawn: {x: 14.0, y: 50.0, yaw: 3.1416}
+    bay: {x: 79.0, y: 43.0, yaw: 0.0}
   - name: iw_hub_15
     id: 15
-    spawn: {x: 82.95, y: 7.79, yaw: 0.0}
+    spawn: {x: -30.0, y: 50.0, yaw: 3.1416}
+    bay: {x: 82.0, y: 43.0, yaw: 0.0}
   - name: iw_hub_16
     id: 16
-    spawn: {x: 85.95, y: 7.79, yaw: 0.0}
+    spawn: {x: -42.0, y: 50.0, yaw: 3.1416}
+    bay: {x: 85.0, y: 43.0, yaw: 0.0}
   - name: iw_hub_17
     id: 17
-    spawn: {x: 88.95, y: 7.79, yaw: 0.0}
+    spawn: {x: 2.0, y: 50.0, yaw: 3.1416}
+    bay: {x: 88.0, y: 43.0, yaw: 0.0}
   - name: iw_hub_18
     id: 18
-    spawn: {x: 91.95, y: 7.79, yaw: 0.0}
+    spawn: {x: 28.2, y: 60.0, yaw: 1.5708}
+    bay: {x: 91.0, y: 43.0, yaw: 0.0}
   - name: iw_hub_19
     id: 19
-    spawn: {x: 94.95, y: 7.79, yaw: 0.0}
+    spawn: {x: -13.1, y: 60.0, yaw: 1.5708}
+    bay: {x: 94.0, y: 43.0, yaw: 0.0}
   - name: iw_hub_20
     id: 20
-    spawn: {x: 97.95, y: 7.79, yaw: 0.0}
+    spawn: {x: -58.4, y: 60.0, yaw: 1.5708}
+    bay: {x: 97.0, y: 43.0, yaw: 0.0}
   - name: iw_hub_21
     id: 21
-    spawn: {x: 70.95, y: 10.79, yaw: 0.0}
+    spawn: {x: 28.2, y: 65.5, yaw: 1.5708}
+    bay: {x: 70.0, y: 40.0, yaw: 0.0}
   - name: iw_hub_22
     id: 22
-    spawn: {x: 73.95, y: 10.79, yaw: 0.0}
+    spawn: {x: -13.1, y: 65.5, yaw: 1.5708}
+    bay: {x: 73.0, y: 40.0, yaw: 0.0}
   - name: iw_hub_23
     id: 23
-    spawn: {x: 76.95, y: 10.79, yaw: 0.0}
+    spawn: {x: -58.4, y: 65.5, yaw: 1.5708}
+    bay: {x: 76.0, y: 40.0, yaw: 0.0}
   - name: iw_hub_24
     id: 24
-    spawn: {x: 79.95, y: 10.79, yaw: 0.0}
+    spawn: {x: 28.2, y: 52.3, yaw: 1.5708}
+    bay: {x: 79.0, y: 40.0, yaw: 0.0}
   - name: iw_hub_25
     id: 25
-    spawn: {x: 82.95, y: 10.79, yaw: 0.0}
+    spawn: {x: -13.1, y: 52.3, yaw: 1.5708}
+    bay: {x: 82.0, y: 40.0, yaw: 0.0}
   - name: iw_hub_26
     id: 26
-    spawn: {x: 85.95, y: 10.79, yaw: 0.0}
+    spawn: {x: -58.4, y: 52.3, yaw: 1.5708}
+    bay: {x: 85.0, y: 40.0, yaw: 0.0}
   - name: iw_hub_27
     id: 27
-    spawn: {x: 88.95, y: 10.79, yaw: 0.0}
+    spawn: {x: 25.6, y: 54.0, yaw: 0.0}
+    bay: {x: 88.0, y: 40.0, yaw: 0.0}
   - name: iw_hub_28
     id: 28
-    spawn: {x: 91.95, y: 10.79, yaw: 0.0}
+    spawn: {x: -61.0, y: 54.0, yaw: 0.0}
+    bay: {x: 91.0, y: 40.0, yaw: 0.0}
   - name: iw_hub_29
     id: 29
-    spawn: {x: 94.95, y: 10.79, yaw: 0.0}
+    spawn: {x: 32.2, y: 60.0, yaw: -1.5708}
+    bay: {x: 94.0, y: 40.0, yaw: 0.0}
   - name: iw_hub_30
     id: 30
-    spawn: {x: 97.95, y: 10.79, yaw: 0.0}
+    spawn: {x: -9.1, y: 60.0, yaw: -1.5708}
+    bay: {x: 97.0, y: 40.0, yaw: 0.0}
   - name: iw_hub_31
     id: 31
-    spawn: {x: 70.95, y: 13.79, yaw: 0.0}
+    spawn: {x: -54.4, y: 60.0, yaw: -1.5708}
+    bay: {x: 70.0, y: 37.0, yaw: 0.0}
   - name: iw_hub_32
     id: 32
-    spawn: {x: 73.95, y: 13.79, yaw: 0.0}
+    spawn: {x: -74.0, y: 54.0, yaw: 0.0}
+    bay: {x: 73.0, y: 37.0, yaw: 0.0}
   - name: iw_hub_33
     id: 33
-    spawn: {x: 76.95, y: 13.79, yaw: 0.0}
+    spawn: {x: -48.0, y: 54.0, yaw: 0.0}
+    bay: {x: 76.0, y: 37.0, yaw: 0.0}
   - name: iw_hub_34
     id: 34
-    spawn: {x: 79.95, y: 13.79, yaw: 0.0}
+    spawn: {x: -38.0, y: 54.0, yaw: 0.0}
+    bay: {x: 79.0, y: 37.0, yaw: 0.0}
   - name: iw_hub_35
     id: 35
-    spawn: {x: 82.95, y: 13.79, yaw: 0.0}
+    spawn: {x: -26.0, y: 54.0, yaw: 0.0}
+    bay: {x: 82.0, y: 37.0, yaw: 0.0}
   - name: iw_hub_36
     id: 36
-    spawn: {x: 85.95, y: 13.79, yaw: 0.0}
+    spawn: {x: -2.0, y: 54.0, yaw: 0.0}
+    bay: {x: 85.0, y: 37.0, yaw: 0.0}
   - name: iw_hub_37
     id: 37
-    spawn: {x: 88.95, y: 13.79, yaw: 0.0}
+    spawn: {x: 8.0, y: 54.0, yaw: 0.0}
+    bay: {x: 88.0, y: 37.0, yaw: 0.0}
   - name: iw_hub_38
     id: 38
-    spawn: {x: 91.95, y: 13.79, yaw: 0.0}
+    spawn: {x: 16.0, y: 54.0, yaw: 0.0}
+    bay: {x: 91.0, y: 37.0, yaw: 0.0}
   - name: iw_hub_39
     id: 39
-    spawn: {x: 94.95, y: 13.79, yaw: 0.0}
+    spawn: {x: 40.0, y: 54.0, yaw: 0.0}
+    bay: {x: 94.0, y: 37.0, yaw: 0.0}
   - name: iw_hub_40
     id: 40
-    spawn: {x: 97.95, y: 13.79, yaw: 0.0}
+    spawn: {x: 50.0, y: 54.0, yaw: 0.0}
+    bay: {x: 97.0, y: 37.0, yaw: 0.0}

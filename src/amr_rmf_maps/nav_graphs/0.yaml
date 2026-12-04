@@ -6,155 +6,155 @@ lifts: {}
 levels:
   L1:
     lanes:
-    - - 0
-      - 1
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 1
-      - 2
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 2
-      - 3
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 3
-      - 4
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 4
-      - 5
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 5
-      - 6
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 6
-      - 7
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 7
-      - 8
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 8
-      - 9
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 9
-      - 10
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 10
-      - 11
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 11
+    - - 13
       - 12
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 12
-      - 13
+      - 11
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 14
-      - 15
+    - - 11
+      - 10
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 15
-      - 16
+    - - 10
+      - 9
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 16
-      - 17
+    - - 9
+      - 8
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 17
-      - 18
+    - - 8
+      - 7
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 18
-      - 19
+    - - 7
+      - 6
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 19
-      - 20
+    - - 6
+      - 5
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 20
-      - 21
+    - - 5
+      - 4
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 21
-      - 22
+    - - 4
+      - 3
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 22
-      - 23
+    - - 3
+      - 2
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 23
+    - - 2
+      - 1
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 1
+      - 0
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 26
+      - 25
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 25
       - 24
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 24
-      - 0
+      - 23
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 13
-      - 14
+    - - 23
+      - 22
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 22
+      - 21
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 21
+      - 20
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 20
+      - 19
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 19
-      - 6
+      - 18
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 18
+      - 17
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 17
+      - 16
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 16
+      - 15
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 15
+      - 14
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 0
+      - 26
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 14
+      - 13
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 22
+      - 4
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 19
+      - 7
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 16
       - 11
       - {is_bidirectional: false, speed_limit: 0.0}
+    - - 25
+      - 1
+      - {is_bidirectional: false, speed_limit: 0.0}
     - - 15
       - 12
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 1
-      - 23
+    - - 2
+      - 24
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 23
-      - 25
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 25
-      - 26
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 26
-      - 22
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 5
-      - 21
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 21
+    - - 24
       - 27
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 27
       - 28
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 28
-      - 20
+      - 23
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 7
-      - 18
+    - - 6
+      - 21
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 18
+    - - 21
       - 29
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 29
       - 30
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 30
-      - 17
+      - 20
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 2
+    - - 9
+      - 18
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 18
       - 31
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 31
-      - 2
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 3
       - 32
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 32
-      - 3
+      - 17
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 4
+    - - 3
       - 33
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 33
-      - 4
+      - 3
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 8
+    - - 5
       - 34
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 34
-      - 8
+      - 5
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 9
+    - - 8
       - 35
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 35
-      - 9
+      - 8
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 10
       - 36
@@ -198,17 +198,23 @@ levels:
     - - 40
       - 39
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 47
+    - - 48
       - 45
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 45
-      - 47
+      - 48
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 48
+    - - 49
       - 46
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 46
-      - 48
+      - 49
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 50
+      - 47
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 47
+      - 50
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 37
       - 45
@@ -221,6 +227,12 @@ levels:
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 46
       - 45
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 46
+      - 47
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 47
+      - 46
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 44
       - 37
@@ -237,203 +249,242 @@ levels:
     - - 11
       - 16
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 50
-      - 49
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 49
-      - 50
+    - - 56
+      - 52
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 52
-      - 51
+      - 56
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 57
+      - 53
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 53
+      - 57
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 58
+      - 54
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 54
+      - 58
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 59
+      - 55
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 55
+      - 59
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 51
       - 52
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 54
+    - - 52
+      - 51
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 52
       - 53
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 53
+      - 52
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 53
       - 54
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 56
+    - - 54
+      - 53
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 54
       - 55
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 55
-      - 56
+      - 54
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 58
-      - 57
+    - - 51
+      - 25
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 57
-      - 58
+    - - 25
+      - 51
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 1
+      - 25
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 61
+      - 60
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 60
-      - 59
+      - 61
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 59
+    - - 63
+      - 62
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 62
+      - 63
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 65
+      - 64
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 64
+      - 65
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 67
+      - 66
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 66
+      - 67
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 69
+      - 68
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 68
+      - 69
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 71
+      - 70
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 70
+      - 71
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 73
+      - 72
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 72
+      - 73
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 75
+      - 74
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 74
+      - 75
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 77
+      - 76
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 76
+      - 77
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 79
+      - 78
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 78
+      - 79
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 80
+      - 60
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 60
+      - 80
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 81
+      - 62
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 62
+      - 81
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 82
+      - 64
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 64
+      - 82
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 83
+      - 66
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 66
+      - 83
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 84
+      - 68
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 68
+      - 84
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 85
+      - 70
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 70
+      - 85
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 86
+      - 72
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 72
+      - 86
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 87
+      - 74
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 74
+      - 87
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 88
+      - 76
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 76
+      - 88
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 89
+      - 78
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 78
+      - 89
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 90
+      - 60
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 60
+      - 90
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 60
+      - 62
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 62
       - 60
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 62
-      - 61
+      - 64
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 61
+    - - 64
       - 62
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 64
-      - 63
+      - 66
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 63
+    - - 66
       - 64
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 66
-      - 65
+      - 68
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 65
+    - - 68
       - 66
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 68
-      - 67
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 67
-      - 68
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 69
-      - 49
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 49
-      - 69
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 70
-      - 51
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 51
       - 70
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 71
-      - 53
+    - - 70
+      - 68
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 53
-      - 71
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 72
-      - 55
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 55
+    - - 70
       - 72
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 73
-      - 57
+    - - 72
+      - 70
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 57
-      - 73
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 74
-      - 59
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 59
+    - - 72
       - 74
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 59
-      - 61
+    - - 74
+      - 72
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 61
-      - 59
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 61
-      - 63
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 63
-      - 61
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 63
-      - 65
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 65
-      - 63
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 65
-      - 67
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 67
-      - 65
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 67
-      - 49
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 49
-      - 67
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 49
-      - 51
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 51
-      - 49
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 51
-      - 53
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 53
-      - 51
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 53
-      - 55
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 55
-      - 53
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 55
-      - 57
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 57
-      - 55
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 76
-      - 75
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 75
+    - - 74
       - 76
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 78
-      - 77
+    - - 76
+      - 74
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 77
+    - - 76
       - 78
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 80
-      - 79
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 79
-      - 80
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 82
-      - 81
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 81
-      - 82
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 84
-      - 83
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 83
-      - 84
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 86
-      - 85
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 85
-      - 86
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 88
-      - 87
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 87
-      - 88
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 90
-      - 89
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 89
-      - 90
+    - - 78
+      - 76
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 92
       - 91
@@ -447,119 +498,59 @@ levels:
     - - 93
       - 94
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 95
-      - 75
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 75
+    - - 96
       - 95
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 96
-      - 77
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 77
+    - - 95
       - 96
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 97
-      - 79
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 79
+    - - 98
       - 97
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 98
-      - 81
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 81
+    - - 97
       - 98
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 99
-      - 83
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 83
+    - - 100
       - 99
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 100
-      - 85
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 85
+    - - 99
       - 100
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 101
-      - 87
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 87
+    - - 102
       - 101
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 102
-      - 89
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 89
+    - - 101
       - 102
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 103
-      - 91
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 91
+    - - 104
       - 103
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 104
-      - 93
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 93
+    - - 103
       - 104
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 105
-      - 75
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 75
+    - - 106
       - 105
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 75
-      - 77
+    - - 105
+      - 106
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 77
-      - 75
+    - - 108
+      - 107
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 77
-      - 79
+    - - 107
+      - 108
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 79
-      - 77
+    - - 110
+      - 109
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 79
-      - 81
+    - - 109
+      - 110
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 81
-      - 79
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 81
-      - 83
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 83
-      - 81
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 83
-      - 85
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 85
-      - 83
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 85
-      - 87
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 87
-      - 85
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 87
-      - 89
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 89
-      - 87
-      - {is_bidirectional: false, speed_limit: 0.0}
-    - - 89
+    - - 111
       - 91
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 91
-      - 89
+      - 111
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 91
       - 93
@@ -567,132 +558,180 @@ levels:
     - - 93
       - 91
       - {is_bidirectional: false, speed_limit: 0.0}
-    - - 74
+    - - 93
+      - 95
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 95
+      - 93
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 95
+      - 97
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 97
+      - 95
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 97
+      - 99
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 99
+      - 97
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 99
+      - 101
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 101
+      - 99
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 101
+      - 103
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 103
+      - 101
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 103
       - 105
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 105
-      - 74
+      - 103
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 105
+      - 107
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 107
+      - 105
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 107
+      - 109
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 109
+      - 107
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 90
+      - 111
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 111
+      - 90
+      - {is_bidirectional: false, speed_limit: 0.0}
+    - - 111
       - 12
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 12
-      - 105
+      - 111
       - {is_bidirectional: false, speed_limit: 0.0}
     vertices:
-    - - -90.0
-      - 33.0
+    - - -84.0
+      - 50.0
       - {name: ''}
-    - - -68.24
-      - 33.0
+    - - -76.0
+      - 50.0
       - {name: ''}
-    - - -48.0
-      - 33.0
+    - - -58.4
+      - 50.0
       - {name: ''}
-    - - -40.0
-      - 33.0
+    - - -48.8
+      - 50.0
       - {name: ''}
-    - - -32.0
-      - 33.0
+    - - -35.0
+      - 50.0
       - {name: ''}
-    - - -23.01
-      - 33.0
+    - - -23.8
+      - 50.0
       - {name: ''}
-    - - -5.0
-      - 33.0
-      - {name: ''}
-    - - 18.4
-      - 33.0
-      - {name: ''}
-    - - 36.0
-      - 33.0
-      - {name: ''}
-    - - 44.0
-      - 33.0
-      - {name: ''}
-    - - 52.0
-      - 33.0
-      - {name: ''}
-    - - 61.0
-      - 33.0
-      - {name: ''}
-    - - 67.0
-      - 33.0
-      - {name: ''}
-    - - 104.0
-      - 33.0
-      - {name: ''}
-    - - 104.0
-      - 38.0
-      - {name: ''}
-    - - 67.0
-      - 38.0
-      - {name: ''}
-    - - 61.0
-      - 38.0
-      - {name: ''}
-    - - 30.4
-      - 38.0
-      - {name: ''}
-    - - 18.4
-      - 38.0
+    - - -13.1
+      - 50.0
       - {name: ''}
     - - -5.0
-      - 38.0
+      - 50.0
       - {name: ''}
-    - - -11.01
-      - 38.0
+    - - 26.2
+      - 50.0
       - {name: ''}
-    - - -23.01
-      - 38.0
+    - - 28.2
+      - 50.0
       - {name: ''}
-    - - -56.24
-      - 38.0
+    - - 51.2
+      - 50.0
       - {name: ''}
-    - - -68.24
-      - 38.0
+    - - 61.0
+      - 50.0
       - {name: ''}
-    - - -90.0
-      - 38.0
+    - - 67.0
+      - 50.0
       - {name: ''}
-    - - -68.24
-      - 59.0
+    - - 104.0
+      - 50.0
+      - {name: ''}
+    - - 104.0
+      - 54.0
+      - {name: ''}
+    - - 67.0
+      - 54.0
+      - {name: ''}
+    - - 61.0
+      - 54.0
+      - {name: ''}
+    - - 32.2
+      - 54.0
+      - {name: ''}
+    - - 28.2
+      - 54.0
+      - {name: ''}
+    - - -5.0
+      - 54.0
+      - {name: ''}
+    - - -9.1
+      - 54.0
+      - {name: ''}
+    - - -13.1
+      - 54.0
+      - {name: ''}
+    - - -35.0
+      - 54.0
+      - {name: ''}
+    - - -54.4
+      - 54.0
+      - {name: ''}
+    - - -58.4
+      - 54.0
+      - {name: ''}
+    - - -76.0
+      - 54.0
+      - {name: ''}
+    - - -84.0
+      - 54.0
+      - {name: ''}
+    - - -58.4
+      - 85.5
       - {name: A1_load, is_holding_point: true}
-    - - -56.24
-      - 59.0
+    - - -54.4
+      - 85.5
       - {name: A1_exit}
-    - - -23.01
-      - 59.0
+    - - -13.1
+      - 85.5
       - {name: B2_load, is_holding_point: true}
-    - - -11.01
-      - 59.0
+    - - -9.1
+      - 85.5
       - {name: B2_exit}
-    - - 18.4
-      - 59.0
+    - - 28.2
+      - 85.5
       - {name: C3_load, is_holding_point: true}
-    - - 30.4
-      - 59.0
+    - - 32.2
+      - 85.5
       - {name: C3_exit}
-    - - -48.0
-      - 29.5
+    - - -48.8
+      - 47.8
       - {name: makeup_1, is_holding_point: true}
-    - - -40.0
-      - 29.5
+    - - -23.8
+      - 47.8
       - {name: makeup_2, is_holding_point: true}
-    - - -32.0
-      - 29.5
-      - {name: makeup_3, is_holding_point: true}
-    - - 36.0
-      - 29.5
+    - - 26.2
+      - 47.8
       - {name: reclaim_1, is_holding_point: true}
-    - - 44.0
-      - 29.5
+    - - 51.2
+      - 47.8
       - {name: reclaim_2, is_holding_point: true}
-    - - 52.0
-      - 29.5
-      - {name: reclaim_3, is_holding_point: true}
     - - 61.0
-      - 55.0
+      - 55.6
       - {name: ''}
     - - 55.0
       - 57.5
@@ -713,13 +752,16 @@ levels:
       - 61.5
       - {name: park_5, is_parking_spot: true, is_charger: true, is_holding_point: true}
     - - 55.0
-      - 55.0
+      - 55.6
       - {name: ''}
     - - 61.0
       - 57.5
       - {name: ''}
     - - 61.0
       - 59.5
+      - {name: ''}
+    - - 61.0
+      - 61.5
       - {name: ''}
     - - 59.0
       - 57.5
@@ -727,174 +769,189 @@ levels:
     - - 59.0
       - 59.5
       - {name: park_4, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 85.95
-      - 6.29
-      - {name: ''}
-    - - 85.95
-      - 4.79
+    - - 59.0
+      - 61.5
       - {name: park_6, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 88.95
-      - 6.29
+    - - -76.0
+      - 55.6
       - {name: ''}
-    - - 88.95
-      - 4.79
+    - - -76.0
+      - 57.5
+      - {name: ''}
+    - - -76.0
+      - 59.5
+      - {name: ''}
+    - - -76.0
+      - 61.5
+      - {name: ''}
+    - - -76.0
+      - 63.5
+      - {name: ''}
+    - - -78.0
+      - 57.5
       - {name: park_7, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 91.95
-      - 6.29
-      - {name: ''}
-    - - 91.95
-      - 4.79
+    - - -78.0
+      - 59.5
       - {name: park_8, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 94.95
-      - 6.29
-      - {name: ''}
-    - - 94.95
-      - 4.79
+    - - -78.0
+      - 61.5
       - {name: park_9, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 97.95
-      - 6.29
-      - {name: ''}
-    - - 97.95
-      - 4.79
+    - - -78.0
+      - 63.5
       - {name: park_10, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 70.95
-      - 6.29
+    - - 70.0
+      - 38.5
       - {name: ''}
-    - - 70.95
-      - 7.79
+    - - 70.0
+      - 37.0
+      - {name: park_31, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 73.0
+      - 38.5
+      - {name: ''}
+    - - 73.0
+      - 37.0
+      - {name: park_32, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 76.0
+      - 38.5
+      - {name: ''}
+    - - 76.0
+      - 37.0
+      - {name: park_33, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 79.0
+      - 38.5
+      - {name: ''}
+    - - 79.0
+      - 37.0
+      - {name: park_34, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 82.0
+      - 38.5
+      - {name: ''}
+    - - 82.0
+      - 37.0
+      - {name: park_35, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 85.0
+      - 38.5
+      - {name: ''}
+    - - 85.0
+      - 37.0
+      - {name: park_36, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 88.0
+      - 38.5
+      - {name: ''}
+    - - 88.0
+      - 37.0
+      - {name: park_37, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 91.0
+      - 38.5
+      - {name: ''}
+    - - 91.0
+      - 37.0
+      - {name: park_38, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 94.0
+      - 38.5
+      - {name: ''}
+    - - 94.0
+      - 37.0
+      - {name: park_39, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 97.0
+      - 38.5
+      - {name: ''}
+    - - 97.0
+      - 37.0
+      - {name: park_40, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 70.0
+      - 40.0
+      - {name: park_21, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 73.0
+      - 40.0
+      - {name: park_22, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 76.0
+      - 40.0
+      - {name: park_23, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 79.0
+      - 40.0
+      - {name: park_24, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 82.0
+      - 40.0
+      - {name: park_25, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 85.0
+      - 40.0
+      - {name: park_26, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 88.0
+      - 40.0
+      - {name: park_27, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 91.0
+      - 40.0
+      - {name: park_28, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 94.0
+      - 40.0
+      - {name: park_29, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 97.0
+      - 40.0
+      - {name: park_30, is_parking_spot: true, is_charger: true, is_holding_point: true}
+    - - 67.0
+      - 38.5
+      - {name: ''}
+    - - 70.0
+      - 44.5
+      - {name: ''}
+    - - 70.0
+      - 43.0
       - {name: park_11, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 73.95
-      - 6.29
+    - - 73.0
+      - 44.5
       - {name: ''}
-    - - 73.95
-      - 7.79
+    - - 73.0
+      - 43.0
       - {name: park_12, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 76.95
-      - 6.29
+    - - 76.0
+      - 44.5
       - {name: ''}
-    - - 76.95
-      - 7.79
+    - - 76.0
+      - 43.0
       - {name: park_13, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 79.95
-      - 6.29
+    - - 79.0
+      - 44.5
       - {name: ''}
-    - - 79.95
-      - 7.79
+    - - 79.0
+      - 43.0
       - {name: park_14, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 82.95
-      - 6.29
+    - - 82.0
+      - 44.5
       - {name: ''}
-    - - 82.95
-      - 7.79
+    - - 82.0
+      - 43.0
       - {name: park_15, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 85.95
-      - 7.79
+    - - 85.0
+      - 44.5
+      - {name: ''}
+    - - 85.0
+      - 43.0
       - {name: park_16, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 88.95
-      - 7.79
+    - - 88.0
+      - 44.5
+      - {name: ''}
+    - - 88.0
+      - 43.0
       - {name: park_17, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 91.95
-      - 7.79
+    - - 91.0
+      - 44.5
+      - {name: ''}
+    - - 91.0
+      - 43.0
       - {name: park_18, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 94.95
-      - 7.79
+    - - 94.0
+      - 44.5
+      - {name: ''}
+    - - 94.0
+      - 43.0
       - {name: park_19, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 97.95
-      - 7.79
+    - - 97.0
+      - 44.5
+      - {name: ''}
+    - - 97.0
+      - 43.0
       - {name: park_20, is_parking_spot: true, is_charger: true, is_holding_point: true}
     - - 67.0
-      - 6.29
-      - {name: ''}
-    - - 70.95
-      - 12.29
-      - {name: ''}
-    - - 70.95
-      - 10.79
-      - {name: park_21, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 73.95
-      - 12.29
-      - {name: ''}
-    - - 73.95
-      - 10.79
-      - {name: park_22, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 76.95
-      - 12.29
-      - {name: ''}
-    - - 76.95
-      - 10.79
-      - {name: park_23, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 79.95
-      - 12.29
-      - {name: ''}
-    - - 79.95
-      - 10.79
-      - {name: park_24, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 82.95
-      - 12.29
-      - {name: ''}
-    - - 82.95
-      - 10.79
-      - {name: park_25, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 85.95
-      - 12.29
-      - {name: ''}
-    - - 85.95
-      - 10.79
-      - {name: park_26, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 88.95
-      - 12.29
-      - {name: ''}
-    - - 88.95
-      - 10.79
-      - {name: park_27, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 91.95
-      - 12.29
-      - {name: ''}
-    - - 91.95
-      - 10.79
-      - {name: park_28, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 94.95
-      - 12.29
-      - {name: ''}
-    - - 94.95
-      - 10.79
-      - {name: park_29, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 97.95
-      - 12.29
-      - {name: ''}
-    - - 97.95
-      - 10.79
-      - {name: park_30, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 70.95
-      - 13.79
-      - {name: park_31, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 73.95
-      - 13.79
-      - {name: park_32, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 76.95
-      - 13.79
-      - {name: park_33, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 79.95
-      - 13.79
-      - {name: park_34, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 82.95
-      - 13.79
-      - {name: park_35, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 85.95
-      - 13.79
-      - {name: park_36, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 88.95
-      - 13.79
-      - {name: park_37, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 91.95
-      - 13.79
-      - {name: park_38, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 94.95
-      - 13.79
-      - {name: park_39, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 97.95
-      - 13.79
-      - {name: park_40, is_parking_spot: true, is_charger: true, is_holding_point: true}
-    - - 67.0
-      - 12.29
+      - 44.5
       - {name: ''}

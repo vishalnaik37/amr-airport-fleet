@@ -7,7 +7,7 @@
    robot's Isaac Sim spawn pose (robots.yaml): the map is rotated by YAW and shifted by (X, Y), so map coordinates
    become Isaac Sim world coordinates (what robots.yaml and AMCL use). A multiple of 90 degrees rotates exactly.
 2. Pad: SLAM only keeps cells its LiDAR hit. On open apron (nothing at LiDAR height within 40 m) that leaves robots
-   standing outside the map, and Nav2 cannot plan from there. The map is grown to cover every spawn point in
+   standing outside the map, and Nav2 cannot plan from there. The map is grown to cover every spawn point and bay in
    robots.yaml (plus --margin metres) and any --bounds rectangle; new cells are "unknown" (Nav2 plans through
    unknown, live obstacles still come from the LiDAR) or, with --fill free, free.
 """
@@ -62,8 +62,8 @@ def main():
     ap.add_argument('--spawn', nargs='+', type=float, metavar='X Y [YAW]', default=None,
                     help='Isaac Sim spawn pose of the robot that made the map: X Y and, if it did not face +x, YAW in '
                          'radians (omit --spawn if the map is already aligned)')
-    ap.add_argument('--robots', default=None, help='robots.yaml whose spawn points the map must cover')
-    ap.add_argument('--margin', type=float, default=20.0, help='metres of map kept around every spawn point')
+    ap.add_argument('--robots', default=None, help='robots.yaml whose spawn points and bays the map must cover')
+    ap.add_argument('--margin', type=float, default=20.0, help='metres of map kept around every spawn point and bay')
     ap.add_argument('--bounds', nargs=4, type=float, metavar=('XMIN', 'YMIN', 'XMAX', 'YMAX'), default=None,
                     help='world rectangle the map must cover as well')
     ap.add_argument('--fill', choices=['unknown', 'free'], default='unknown', help='value of the added cells')
@@ -93,8 +93,9 @@ def main():
     if a.robots:
         with open(a.robots, 'r', encoding='utf-8') as f:
             for r in yaml.safe_load(f)['robots']:
-                s = r.get('spawn', {})
-                points.append((float(s.get('x', 0.0)), float(s.get('y', 0.0))))
+                for s in (r.get('spawn', {}), r.get('bay')):     # where it starts and where it parks
+                    if s:
+                        points.append((float(s.get('x', 0.0)), float(s.get('y', 0.0))))
     if a.spawn:
         points.append(tuple(a.spawn[:2]))
     for x, y in points:
