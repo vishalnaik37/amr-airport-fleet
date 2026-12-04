@@ -28,19 +28,19 @@ tools/run_isaac_bridge.sh
 Opens the airport scene `scene/airport_scene_v5.usd` (40 AMRs `iw_hub_1..40`, already ROS-ready: each listens on
 `/cmd_vel_iw_N`, and the scene publishes `/clock` and `/iw_hub_N/joint_states` for robots 1–5) and presses Play.
 Wait for `Isaac Sim ROS 2 bridge ready` in the output. The single-robot scene is still available with
-`--scene scene/merge_airport.usd`. Add `--headless` to run without the Isaac Sim window.
+`--scene scene/archive/merge_airport.usd`. Add `--headless` to run without the Isaac Sim window.
 
 To load only the robot, without the airport:
 
 ```bash
-tools/run_isaac_bridge.sh --scene scene/amr.usd --robot-prim /Root/iw_hub_1
+tools/run_isaac_bridge.sh --scene scene/archive/amr.usd --robot-prim /Root/iw_hub_1
 ```
 
-**5-AMR airport scene** (`scene/airport_scene_5amr_v3`): open
-`scene/airport_scene_5amr_v3/airport_scene_5amr_v3.usda` in Isaac Sim and press Play, or
+**5-AMR airport scene** (`scene/archive/airport_scene_5amr_v3`): open
+`scene/archive/airport_scene_5amr_v3/airport_scene_5amr_v3.usda` in Isaac Sim and press Play, or
 
 ```bash
-tools/run_isaac_bridge.sh --scene scene/airport_scene_5amr_v3/airport_scene_5amr_v3.usda
+tools/run_isaac_bridge.sh --scene scene/archive/airport_scene_5amr_v3/airport_scene_5amr_v3.usda
 ```
 
 Each robot `iw_hub_N` (N = 1..5) has its own topics: `/cmd_vel_iw_N` (drive), `/chassis/odom_iw_N`,
@@ -157,7 +157,7 @@ parking bay each); add more by adding entries.
 
 Every launch file takes `robots:=all` (default) or a comma-separated subset, e.g. `robots:=iw_hub_1`.
 All 40 robots exist in `scene/airport_scene_v5.usd` at their `robots.yaml` spawn poses. With the single-robot
-`scene/merge_airport.usd`, use `robots:=iw_hub_1` and start the bridge with `--cmd-vel-topic cmd_vel_iw_1`.
+`scene/archive/merge_airport.usd`, use `robots:=iw_hub_1` and start the bridge with `--cmd-vel-topic cmd_vel_iw_1`.
 
 ### 1. Map the airport (once)
 

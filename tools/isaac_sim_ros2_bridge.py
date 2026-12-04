@@ -174,7 +174,7 @@ def parse_args():
     parser.add_argument(
         "--scene",
         default=str(WORKSPACE_ROOT / "scene" / "airport_scene_v5.usd"),
-        help="USD stage to open (default: scene/airport_scene_v5.usd; the robot alone: scene/amr.usd "
+        help="USD stage to open (default: scene/airport_scene_v5.usd; the robot alone: scene/archive/amr.usd "
         "with --robot-prim /Root/iw_hub_1)",
     )
     parser.add_argument(

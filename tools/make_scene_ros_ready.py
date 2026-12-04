@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make an Isaac Sim airport scene ROS 2 ready: one command per new scene export.
 
-  ~/isaacsim/python.sh tools/make_scene_ros_ready.py scene/airport_scene_5amr_v3.usdz
+  ~/isaacsim/python.sh tools/make_scene_ros_ready.py scene/archive/airport_scene_5amr_v3.usdz
   ~/isaacsim/python.sh tools/make_scene_ros_ready.py scene/my_scene.usd
 
 What it does

@@ -17,9 +17,9 @@ source /opt/ros/jazzy/setup.bash
 /home/v-b-naik/isaacsim/python.sh tools/isaac_sim_ros2_bridge.py
 ```
 
-By default this opens `scene/amr.usd` and expects the robot articulation at
-`/Root/iw_hub_1`. The default wheel joint names and geometry match this AMR.
-For a different stage or articulation path:
+By default this opens the airport scene `scene/airport_scene_v5.usd` (40 ROS-ready robots, only played). The robot
+alone is `scene/archive/amr.usd`, with its articulation at `/Root/iw_hub_1`; the default wheel joint names and
+geometry match this AMR. For a different stage or articulation path:
 
 ```bash
 /home/v-b-naik/isaacsim/python.sh tools/isaac_sim_ros2_bridge.py \

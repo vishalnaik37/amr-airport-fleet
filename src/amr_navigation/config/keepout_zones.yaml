@@ -5,7 +5,7 @@
 #     --zones src/amr_navigation/config/keepout_zones.yaml --out src/amr_navigation/maps/keepout_mask.yaml
 #
 # The LiDARs scan 8 cm above the ground and only see the aircraft tyres, so without these zones Nav2 would plan
-# under fuselages and wings. Rectangles are each aircraft's outline in scene/merge_airport.usd plus `margin`;
+# under fuselages and wings. Rectangles are each aircraft's outline in scene/archive/merge_airport.usd plus `margin`;
 # update them when the scene changes. A zone is either a rectangle {xmin, ymin, xmax, ymax} or a polygon
 # {points: [[x, y], ...]}.
 margin: 1.0

@@ -11,7 +11,7 @@ __pycache__/
 *.bak_*
 *.bak
 
-# archives and packed scene exports (too large for git / GitHub LFS: scene/airport_scene_v2.usdz is ~2 GB)
+# archives and packed scene exports (too large for git / GitHub LFS: scene/archive/airport_scene_v2.usdz is ~2 GB)
 *.zip
 *.usdz
 
@@ -24,5 +24,5 @@ src/topic_based_ros2_control/
 
 # scenes extracted from .usdz exports by tools/make_scene_ros_ready.py (~2 GB: over GitHub's free LFS quota);
 # the small ROS 2 wrapper layer is tracked, the scene layers and assets are shared outside git
-scene/airport_scene_5amr_v3/*
-!scene/airport_scene_5amr_v3/airport_scene_5amr_v3.usda
+scene/archive/airport_scene_5amr_v3/*
+!scene/archive/airport_scene_5amr_v3/airport_scene_5amr_v3.usda

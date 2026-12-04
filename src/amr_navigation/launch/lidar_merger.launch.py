@@ -53,9 +53,9 @@ def mergers(context):
                 'angle_min': -3.141592,
                 'angle_max': 3.141592,
                 'angle_increment': 0.0058,   # ~0.33 deg, 1084 beams per merged scan
-                'scan_time': 0.1,            # both LiDARs run at 10 Hz (scene/amr.usd)
+                'scan_time': 0.1,            # both LiDARs run at 10 Hz (scene/archive/amr.usd)
                 'range_min': 0.12,
-                'range_max': 40.0,           # LiDAR far range in scene/amr.usd
+                'range_max': 40.0,           # LiDAR far range in scene/archive/amr.usd
             }],
         ))
     return actions
