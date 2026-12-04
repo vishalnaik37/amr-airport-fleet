@@ -70,7 +70,9 @@ def fleet_nav(context):
                  parameters=[{'use_sim_time': True, 'type': 0, 'filter_info_topic': 'costmap_filter_info',
                               'mask_topic': 'keepout_filter_mask', 'base': 0.0, 'multiplier': 1.0}], arguments=args),
         ]
-    filters = '["keepout_filter"]' if use_keepout else '[]'
+    # Without the mask the costmaps get no `filters` line: an empty list ([]) has no type, and the planner and
+    # controller servers abort on it (InvalidParameterValueException).
+    filters = '["keepout_filter"]' if use_keepout else None
     for robot in robots:
         ns, rid = robot['name'], robot['id']
         params = robot_params_file(template, robot, 'nav2', {'<filters>': filters})

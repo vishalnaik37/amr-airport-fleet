@@ -9,13 +9,16 @@ adding a second drive chain: two controllers writing the same wheel joints every
 copy of the scene's robot (/World/amr, payload amr.usd) with its topics, frame IDs, TF frame names and lift topic
 renamed from robot 1's (_iw_1, iw_hub_1/) to its own (_iw_N, iw_hub_N/). Scene files are not modified.
 
-Scenes prepared by tools/make_scene_ros_ready.py (they contain /World/ROS2_Bridge, e.g.
-scene/airport_scene_5amr_v3/airport_scene_5amr_v3.usda with 5 robots) are only opened and played: their robots already
-listen on /cmd_vel_iw_<N> and the scene publishes /clock itself.
+Scenes prepared by tools/make_scene_ros_ready.py (they contain /World/ROS2_Bridge, e.g. the default
+scene/airport_scene_v5.usd with 40 robots) are only opened and played: their robots already listen on /cmd_vel_iw_<N>
+and the scene publishes /clock itself. In such a scene --robots keeps only some robots (e.g. --robots 1,7,11,27 or
+1-4) and --no-avatars leaves out the passengers and staff (/World/Avatars): both open the scene through a temporary
+wrapper layer that deactivates the rest, so they are never loaded. The scene files are not modified.
 """
 
 import argparse
 import math
+import os
 import re
 from pathlib import Path
 
@@ -106,19 +109,79 @@ def spawn_fleet(stage, simulation_app, template_path, robots, stage_utils, og):
     return [f"{prim.GetPath()}/iw_hub_1" for _, prim in copies]
 
 
+def parse_ids(text):
+    """'1,7,11-14' -> [1, 7, 11, 12, 13, 14]"""
+    ids = []
+    for part in text.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        a, _, b = part.partition("-")
+        ids += list(range(int(a), int(b or a) + 1))
+    return sorted(set(ids))
+
+
+def wrapper_layer(scene_path, keep_ids, no_avatars):
+    """Write a temporary .usda that sub-layers the scene and deactivates the robots not in keep_ids (None = keep all)
+    and, with no_avatars, /World/Avatars; return its path and the list of robots it keeps."""
+    import tempfile
+
+    from pxr import Sdf, Usd
+
+    src = Sdf.Layer.FindOrOpen(str(scene_path))
+    if src is None:
+        raise RuntimeError(f"cannot read {scene_path}")
+    # the robots in the scene, read without loading their payloads
+    probe = Usd.Stage.Open(src, load=Usd.Stage.LoadNone)
+    amrs = probe.GetPrimAtPath("/World/AMRs")
+    if not amrs.IsValid():
+        raise RuntimeError(f"--robots needs the robots under /World/AMRs in {scene_path}")
+    present = {}
+    for p in amrs.GetChildren():
+        m = re.fullmatch(r"iw_hub_(\d+)", p.GetName())
+        if m:
+            present[int(m.group(1))] = p.GetName()
+    keep = sorted(present) if keep_ids is None else keep_ids
+    missing = [i for i in keep if i not in present]
+    if missing:
+        raise RuntimeError(f"--robots: iw_hub_{missing} not in {scene_path} (it has {sorted(present)})")
+
+    fd, path = tempfile.mkstemp(prefix=f"{scene_path.stem}_subset_", suffix=".usda")
+    os.close(fd)
+    layer = Sdf.Layer.CreateNew(path)
+    for key in ("defaultPrim", "metersPerUnit", "upAxis", "timeCodesPerSecond", "framesPerSecond",
+                "startTimeCode", "endTimeCode", "customLayerData"):
+        if src.pseudoRoot.HasInfo(key):
+            layer.pseudoRoot.SetInfo(key, src.pseudoRoot.GetInfo(key))
+    layer.subLayerPaths.append(str(scene_path))
+    bridge = probe.GetPrimAtPath(ROS_READY_GRAPH)
+    for n, name in present.items():
+        if n in keep:
+            continue
+        Sdf.CreatePrimInLayer(layer, f"/World/AMRs/{name}").SetInfo("active", False)
+        # the scene's joint-state nodes for this robot would read a prim that is no longer there
+        for node in (f"ReadJointState_{name}", f"PublishJointState_{name}"):
+            if bridge.IsValid() and bridge.GetChild(node).IsValid():
+                Sdf.CreatePrimInLayer(layer, f"{ROS_READY_GRAPH}/{node}").SetInfo("active", False)
+    if no_avatars and probe.GetPrimAtPath("/World/Avatars").IsValid():
+        Sdf.CreatePrimInLayer(layer, "/World/Avatars").SetInfo("active", False)
+    layer.Save()
+    return Path(path), [present[i] for i in keep]
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--scene",
-        default=str(WORKSPACE_ROOT / "scene" / "airport_scene_copy.usd"),
-        help="USD stage to open (default: scene/airport_scene_copy.usd; the robot alone: scene/amr.usd "
+        default=str(WORKSPACE_ROOT / "scene" / "airport_scene_v5.usd"),
+        help="USD stage to open (default: scene/airport_scene_v5.usd; the robot alone: scene/amr.usd "
         "with --robot-prim /Root/iw_hub_1)",
     )
     parser.add_argument(
         "--robot-prim",
         default="/World/amr/iw_hub_1",
         help="Articulation root prim in the USD stage (default: /World/amr/iw_hub_1, the robot in "
-        "merge_airport.usd)",
+        "airport_scene_v5.usd)",
     )
     parser.add_argument(
         "--cmd-vel-topic",
@@ -141,6 +204,17 @@ def parse_args():
         "--robots-file",
         default=str(WORKSPACE_ROOT / "src" / "amr_navigation" / "config" / "robots.yaml"),
         help="fleet list with spawn poses (default: src/amr_navigation/config/robots.yaml)",
+    )
+    parser.add_argument(
+        "--robots",
+        default=None,
+        help="ROS-ready scenes only: robot ids to simulate, e.g. 1,7,11,27 or 1-4 (default: all in the scene); "
+        "the others are deactivated, so they are not loaded",
+    )
+    parser.add_argument(
+        "--no-avatars",
+        action="store_true",
+        help="ROS-ready scenes only: leave out /World/Avatars (passengers and staff), which load slowly",
     )
     args, _ = parser.parse_known_args()
     scene_path = Path(args.scene).expanduser().resolve()
@@ -165,7 +239,13 @@ def main():
         app_utils.enable_extension("isaacsim.robot.wheeled_robots.nodes")
         simulation_app.update()
 
-        omni.usd.get_context().open_stage(str(scene_path))
+        open_path = scene_path
+        if args.robots is not None or args.no_avatars:
+            keep = parse_ids(args.robots) if args.robots is not None else None
+            open_path, kept = wrapper_layer(scene_path, keep, args.no_avatars)
+            print(f"opening {scene_path.name} with {len(kept)} robots ({', '.join(kept)})"
+                  f"{', without avatars' if args.no_avatars else ''} via {open_path}", flush=True)
+        omni.usd.get_context().open_stage(str(open_path))
         while stage_utils.is_stage_loading():
             simulation_app.update()
 

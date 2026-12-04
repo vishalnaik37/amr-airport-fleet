@@ -7,7 +7,7 @@ install(DIRECTORY config launch maps
   DESTINATION share/${PROJECT_NAME}
 )
 
-install(PROGRAMS scripts/prepare_map.py scripts/make_keepout_mask.py
+install(PROGRAMS scripts/prepare_map.py scripts/make_keepout_mask.py scripts/nav2_baseline_test.py scripts/scan_accumulator.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

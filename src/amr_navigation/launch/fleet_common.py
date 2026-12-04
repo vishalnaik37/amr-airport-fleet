@@ -86,8 +86,12 @@ def robot_params_file(template_file, robot, kind, extra=None):
 
 def robot_params_text(text, robot, kind, extra=None):
     """Fill <robot>, <id>, <x>, <y>, <yaw> (and `extra` {placeholder: value}) in text for this robot, write it to a
-    temporary file and return its path."""
+    temporary file and return its path. An `extra` value of None drops every line holding that placeholder."""
     spawn = robot.get('spawn', {})
+    for key, value in (extra or {}).items():
+        if value is None:
+            text = '\n'.join(line for line in text.splitlines() if key not in line) + '\n'
+    extra = {k: v for k, v in (extra or {}).items() if v is not None}
     for key, value in {
         '<robot>': robot['name'],
         '<id>': str(robot['id']),

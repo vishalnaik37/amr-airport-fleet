@@ -25,8 +25,10 @@ Use three terminals, each started in `~/AMR_fleet/ros2_ws_1`.
 tools/run_isaac_bridge.sh
 ```
 
-Opens the airport scene `scene/merge_airport.usd`, connects the robot to ROS 2 and presses Play. Wait for
-`Isaac Sim ROS 2 bridge ready` in the output. Add `--headless` to run without the Isaac Sim window.
+Opens the airport scene `scene/airport_scene_v5.usd` (40 AMRs `iw_hub_1..40`, already ROS-ready: each listens on
+`/cmd_vel_iw_N`, and the scene publishes `/clock` and `/iw_hub_N/joint_states` for robots 1–5) and presses Play.
+Wait for `Isaac Sim ROS 2 bridge ready` in the output. The single-robot scene is still available with
+`--scene scene/merge_airport.usd`. Add `--headless` to run without the Isaac Sim window.
 
 To load only the robot, without the airport:
 
@@ -144,7 +146,7 @@ parking bay each); add more by adding entries.
 
 | File | What it is |
 |---|---|
-| `config/robots.yaml` | The fleet: name (`iw_hub_N`), topic id (`N`), Isaac Sim spawn pose. Every launch file loops over it |
+| `config/robots.yaml` | The fleet: name (`iw_hub_N`), topic id (`N`), Isaac Sim spawn pose, optional RMF parking bay. Every launch file loops over it |
 | `config/nav2_template.yaml` | Nav2 parameters written once; `<robot>`, `<id>` and the spawn pose are filled in per robot |
 | `config/slam_airport.yaml` | SLAM Toolbox settings for mapping |
 | `launch/lidar_merger.launch.py` | Front + rear LiDAR → `/iw_hub_N/scan_merged_1`, one merger per robot |
@@ -154,9 +156,8 @@ parking bay each); add more by adding entries.
 | `scripts/prepare_map.py` | Aligns a saved SLAM map with the Isaac Sim world and grows it to cover the robots' area |
 
 Every launch file takes `robots:=all` (default) or a comma-separated subset, e.g. `robots:=iw_hub_1`.
-**Only `iw_hub_1` exists in `scene/merge_airport.usd` today**, so use `robots:=iw_hub_1` until the other 39 are
-spawned in Isaac Sim. Nav2 drives each robot on `/cmd_vel_iw_N`, so start the bridge with
-`--cmd-vel-topic cmd_vel_iw_1`.
+All 40 robots exist in `scene/airport_scene_v5.usd` at their `robots.yaml` spawn poses. With the single-robot
+`scene/merge_airport.usd`, use `robots:=iw_hub_1` and start the bridge with `--cmd-vel-topic cmd_vel_iw_1`.
 
 ### 1. Map the airport (once)
 
@@ -213,6 +214,28 @@ LiDARs only see the tyres, so without them Nav2 would plan under fuselages and w
 exists, `navigation.launch.py` loads it and every robot's costmaps apply Nav2's `KeepoutFilter`
 (`keepout:=false` turns it off). Update the zones when the scene changes and regenerate the mask.
 
+### Nav2 baseline test (task T07)
+
+Four robots spread over the v5 airport each drive to a goal and back with plain Nav2 (no Open-RMF); the test writes
+`docs/results/t07_baseline/results.json` and a one-page report `index.html` (success, times, distances, AMCL error
+against ground truth, closest approach between robots, real-time factor, tracks on the map).
+
+```bash
+tools/run_isaac_bridge.sh --headless --robots 1,7,11,27 --no-avatars                 # terminal 1: loads in < 1 min
+ros2 launch amr_navigation fleet.launch.py robots:=iw_hub_1,iw_hub_7,iw_hub_11,iw_hub_27 \
+  map:=$(ros2 pkg prefix amr_navigation)/share/amr_navigation/maps/airport_v5.yaml keepout:=false rviz:=false
+ros2 run amr_navigation nav2_baseline_test.py                                         # terminal 3, ~12 min wall
+```
+
+* `--robots` / `--no-avatars` open the scene through a temporary layer that deactivates the other robots and the
+  passengers, so they are never loaded (all 40 robots with 80 LiDARs plus the avatars take very long to load).
+* `maps/airport_v5.yaml` is generated from the scene geometry at robot height, in world coordinates, by
+  `~/isaacsim/python.sh tools/make_map_from_scene.py` (~9 min); a SLAM map (above) can replace it.
+* Isaac Sim publishes each LiDAR scan as the slice of the rotation swept in one sim frame (60° at 60 Hz).
+  `lidar_merger.launch.py` therefore runs a `scan_accumulator.py` per LiDAR that assembles full rotations before
+  merging (`accumulate:=false` turns it off). Without it AMCL drifted metres off on the apron and long legs aborted.
+* `--goals iw_hub_1:C3_load iw_hub_7:-60,70 ...` picks other goals (nav graph waypoints or `x,y`).
+
 ### Adding robots
 
 Add an entry to `config/robots.yaml` (name `iw_hub_N`, id `N`, spawn pose) and rebuild. The robot must exist in
@@ -233,18 +256,25 @@ Install RMF once: `sudo apt install ros-jazzy-rmf-dev`.
 
 ### Nav graph
 
-One-way loop: Lane 1 east (y 33, by the terminal) and Lane 2 west (y 38, by the stands), joined at x −90 and
-x 104, plus cross-overs Lane 2 → Lane 1. Each stand (A1, B2, C3) has a down lane from Lane 1 to `<stand>_load`
-(outside the aircraft keep-out zone) and an exit back to Lane 2. Docks `makeup_1..3` (departure bags) and
-`reclaim_1..3` (arrival bags) sit on short spurs from Lane 1. Every robot has a bay `park_<id>` at its
-`robots.yaml` spawn pose, which is also its charger. Bays are grouped into parking lots (`parking` in
+The graph follows the lane markings of `scene/airport_scene_v5.usd`. One-way loop: Lane 1 west (y 50, by the
+terminal's north face) and Lane 2 east (y 54, by the stands), joined at x −84 and x 104, plus cross-overs
+Lane 2 → Lane 1 at x −35, −5 and 61. Each stand (A1, B2, C3) has a painted entry lane from Lane 1, across Lane 2, up
+to `<stand>_load` (y 85.5, beside the aircraft), a link east to `<stand>_exit` and a painted exit lane back to
+Lane 2. Docks `makeup_1..2` (departure bags) and `reclaim_1..2` (arrival bags) sit outside the concourse's four
+north doors on short spurs from Lane 1. Every robot has a bay `park_<id>`, which is also its charger: its
+`robots.yaml` `bay`, or its spawn pose when it has none. Bays are grouped into parking lots (`parking` in
 `config/airside_layout.yaml`):
 
-* **north** — `iw_hub_1..5`, where `scene/airport_scene_5amr_v3` places them: two columns (x 57 and 59) of bays 2 m
-  apart, facing north. An aisle runs beside each column (x 55 and x 61), a cross aisle joins them at y 55, and a
-  two-way spine at x 61 leads down across Lane 2 to Lane 1.
-* **grid** — `iw_hub_6..40`: a 10 × 4 grid east of the terminal (y 4.79..13.79), with aisles between row pairs and
-  a spine at x 67 up to Lane 1.
+* **north** — `iw_hub_1..6`, where the scene places them (the painted charging area): two columns (x 57 and 59) of
+  bays 2 m apart, facing north. An aisle runs beside each column (x 55 and x 61), a cross aisle joins them at
+  y 55.6, and a two-way spine at x 61 leads down across Lane 2 to Lane 1.
+* **west** — `iw_hub_7..10`, where the scene places them: one column at x −78, aisle and spine at x −76.
+* **depot** — `iw_hub_11..40`: 3 rows × 10 bays east of the terminal (x 70..97, y 37/40/43), with aisles between
+  row pairs and a spine at x 67 up to Lane 1. These robots start on the scene's lanes and stand lanes (RMF routes),
+  so their bays are set with `bay` in `robots.yaml`.
+
+The generator warns about any robot whose spawn pose is more than 1 m from the graph (the fleet adapter's
+`max_merge_lane_distance`): RMF could not place it when it joins.
 
 When the scene or `robots.yaml` changes, edit `config/airside_layout.yaml` and regenerate:
 
