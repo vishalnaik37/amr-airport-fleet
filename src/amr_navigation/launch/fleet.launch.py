@@ -49,7 +49,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('robots', default_value='all', description="'all' or comma-separated robot names"),
         DeclareLaunchArgument('robots_file', default_value=os.path.join(share, 'config', 'robots.yaml')),
-        DeclareLaunchArgument('map', default_value=os.path.join(share, 'maps', 'airport_v5.yaml')),
+        DeclareLaunchArgument('map', default_value=os.path.join(share, 'maps', 'airport.yaml')),
         DeclareLaunchArgument('keepout_mask', default_value=os.path.join(share, 'maps', 'keepout_mask.yaml')),
         DeclareLaunchArgument('keepout', default_value='auto', description="'auto', 'true' or 'false'"),
         DeclareLaunchArgument('rviz', default_value='true'),

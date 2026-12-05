@@ -26,7 +26,7 @@ def generate_launch_description():
     L = LaunchConfiguration
     return LaunchDescription([
         DeclareLaunchArgument('robots', default_value='all', description="'all' or comma-separated robot names"),
-        DeclareLaunchArgument('map', default_value=os.path.join(nav, 'maps', 'airport_v5.yaml')),
+        DeclareLaunchArgument('map', default_value=os.path.join(nav, 'maps', 'airport.yaml')),
         DeclareLaunchArgument('keepout_mask', default_value=os.path.join(nav, 'maps', 'keepout_mask.yaml')),
         DeclareLaunchArgument('rviz', default_value='true'),
         DeclareLaunchArgument('navigation', default_value='true',

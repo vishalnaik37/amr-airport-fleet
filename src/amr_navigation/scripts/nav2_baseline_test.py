@@ -352,7 +352,7 @@ def main():
     ap.add_argument('--robots_file', default=os.path.join(nav_share, 'config', 'robots.yaml'))
     ap.add_argument('--nav_graph', default=os.path.join(get_package_share_directory('amr_rmf_maps'),
                                                         'nav_graphs', '0.yaml'))
-    ap.add_argument('--map', default=os.path.join(nav_share, 'maps', 'airport_v5.yaml'),
+    ap.add_argument('--map', default=os.path.join(nav_share, 'maps', 'airport.yaml'),
                     help='map for the report background (the one Nav2 uses)')
     ap.add_argument('--scene', default='scene/airport_scene_v5.usd', help='scene name for the report')
     ap.add_argument('--dwell', type=float, default=5.0, help='sim seconds at the goal before driving back')

@@ -164,18 +164,19 @@ All 40 robots exist in `scene/airport_scene_v5.usd` at their `robots.yaml` spawn
 
 ### 1. Map the airport (once)
 
-The default map of every launch file is `maps/airport_v5.yaml`, built from the scene geometry at robot height and
-already in Isaac Sim world coordinates (no driving, no alignment). Rebuild it when the scene changes (~9 min):
+The default map of every launch file is `maps/airport.yaml`, the SLAM map of the whole airport (T10, below).
+`maps/airport_v5.yaml` is built from the scene geometry at robot height, already in Isaac Sim world coordinates (no
+driving, no alignment): the reference the SLAM map is checked against, and usable with `map:=`. Rebuild it when the
+scene changes (~9 min):
 
 ```bash
 ~/isaacsim/python.sh tools/make_map_from_scene.py      # scene/airport_scene_v5.usd -> src/amr_navigation/maps/airport_v5
-ros2 run amr_navigation make_keepout_mask.py --map src/amr_navigation/maps/airport_v5.yaml \
+ros2 run amr_navigation make_keepout_mask.py --map src/amr_navigation/maps/airport.yaml \
   --zones src/amr_navigation/config/keepout_zones.yaml --out src/amr_navigation/maps/keepout_mask.yaml
 cbs        # installs the new map and keep-out mask
 ```
 
-Alternatively, map it with SLAM (T10) and pass the result as `map:=` to the launch files. The repo's
-`maps/airport.yaml` is such a map of the whole airport, made like this (~55 min):
+The SLAM map (T10), `maps/airport.yaml`, covers the whole airport and was made like this (~55 min):
 
 ```bash
 tools/run_isaac_bridge.sh --headless --robots 1 --no-avatars                  # terminal 1: Isaac Sim, iw_hub_1 only
@@ -292,14 +293,40 @@ ros2 run amr_navigation nav2_baseline_test.py                                   
 
 * `--robots` / `--no-avatars` open the scene through a temporary layer that deactivates the other robots and the
   passengers, so they are never loaded (all 40 robots with 80 LiDARs plus the avatars take very long to load).
-* `maps/airport_v5.yaml` is generated from the scene geometry at robot height, in world coordinates, by
-  `~/isaacsim/python.sh tools/make_map_from_scene.py` (~9 min); a SLAM map (above) can replace it.
-* The committed results (4 Dec) were recorded before the docks moved to the baggage hatch: their `reclaim_2` and
+* The commands above now run on the SLAM map (`maps/airport.yaml`, the default since T11). The committed T07
+  results (4 Dec) used `maps/airport_v5.yaml`, generated from the scene geometry at robot height by
+  `~/isaacsim/python.sh tools/make_map_from_scene.py` (~9 min); pass `map:=` / `--map` to use it again.
+* The committed T07 results were also recorded before the docks moved to the baggage hatch: their `reclaim_2` and
   `makeup_2` goals were the old concourse-door docks. The default goals are now `reclaim_1` and `makeup_1`.
 * Isaac Sim publishes each LiDAR scan as the slice of the rotation swept in one sim frame (60° at 60 Hz).
   `lidar_merger.launch.py` therefore runs a `scan_accumulator.py` per LiDAR that assembles full rotations before
   merging (`accumulate:=false` turns it off). Without it AMCL drifted metres off on the apron and long legs aborted.
 * `--goals iw_hub_1:C3_load iw_hub_7:-60,70 ...` picks other goals (nav graph waypoints or `x,y`).
+
+### Nav2 on the SLAM map (task T11)
+
+Nav2 now runs on the T10 SLAM map: one stack per robot (namespace `iw_hub_N`) sharing one map server, AMCL started at
+each robot's `robots.yaml` spawn pose, keep-out filter off (until T24). Results in `docs/results/t11_nav2/`:
+
+| Test | Legs | Distance | AMCL error mean / max | Final error | Closest approach |
+|---|---|---|---|---|---|
+| One robot (iw_hub_1): makeup_1, reclaim_1, forecourt (75, -24.5), each and back | 6/6 | 402 m | 0.14–0.18 / 0.42 m | 0.11–0.43 m | – |
+| Four robots at once (the T07 test): iw_hub_1 → reclaim_1, 7 → A1_load, 11 → C3_load, 27 → makeup_1, and back | 8/8 | 436 m | 0.14 / 0.49 m | 0.07–0.38 m | 1.58 m (11 / 27) |
+
+The single-robot runs cross where the slab-edge lines were (the forecourt run crosses x 65.18 at y 0.7), and are
+recorded in `docs/results/nav2_slam_map/iw_hub_1_nav2_tour.mp4` (3 min, 4× simulation speed, chase camera and view
+from above). The four-robot run:
+
+```bash
+tools/run_isaac_bridge.sh --headless --robots 1,7,11,27 --no-avatars
+ros2 launch amr_navigation fleet.launch.py robots:=iw_hub_1,iw_hub_7,iw_hub_11,iw_hub_27 keepout:=false rviz:=false
+ros2 run amr_navigation nav2_baseline_test.py --out docs/results/t11_nav2/four_robots     # 283 s sim, 15 min wall
+```
+
+Compared with T07 on the scene-built map (8/8, AMCL 0.15 / 0.39 m), the SLAM map localises as well. This is the
+baseline for Open-RMF. Plain Nav2 drives straight across the open apron instead of along the painted lanes, and
+does not coordinate robots. iw_hub_11 and iw_hub_27 passed 1.58 m apart, and each only avoided the other as a live
+obstacle. Lanes, traffic rules and keeping robots apart are what the Open-RMF nav graph and fleet adapter add.
 
 ### Lane drive video
 
