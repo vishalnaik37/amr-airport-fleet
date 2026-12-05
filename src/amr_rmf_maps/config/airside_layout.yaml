@@ -12,11 +12,17 @@
 #              |          v                |          v                |          v          (charging area)
 #   y 54  Lane 2  >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>  | spine x 61
 #   y 50  Lane 1  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<  | spine x 67
-#   west lot iw_hub_7..10                                                        loading lane |   east depot iw_hub_11..40
-#   (x -78, spine x -76)                                                         x 63.5      |   (x 70..97, y 37..43)
-#   y 46.5  ===================== concourse north face =========================            |
-#                                                         hall east wall x 61  hatch  makeup_1 (62.8, 22.2)
-#                                                                                     reclaim_1 (62.8, 20.0)
+#   west lot iw_hub_7..10                                                        loading lane ^   east depot iw_hub_11..40
+#   (x -78, spine x -76)                                                         x 63.5 (north)   (x 70..97, y 37..43)
+#   y 46.5  ===================== concourse north face =========================       |
+#   ^ Connect_West x -85 (north)                          hall east wall x 61  hatch  makeup_1 (62.8, 22.2)   ^v Connect_East
+#   |                                                                                                 x 105 (two-way)
+#                                                     reclaim_1 (62.8, -21.0) at the hall's SE corner
+#   y -23.2 ===================== terminal south wall ========  | spur x 64.7
+#   y -24.5 Forecourt_L1 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> |
+#   y -27.5 Forecourt_L2 <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<^<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< |
+#   Departure bags: makeup_1 -> loading lane -> Lane 1 -> stand. Arrival bags: stand -> Lane 2 -> Connect_East ->
+#   Forecourt_L2 -> reclaim_1; the empty robot goes on east along Forecourt_L1 and back up Connect_East (two-way).
 
 level: L1
 building_name: airport
@@ -24,8 +30,8 @@ building_name: airport
 lane1_y: 50.0          # painted Lane1_outbound, next to the terminal
 lane2_y: 54.0          # painted Lane2_return, next to the stands
 lane1_heading: west    # Lane 1 runs west and Lane 2 east (how the scene's robots face on them)
-west_x: -84.0          # west loop connector: Lane 1 -> Lane 2 (painted lanes end at x -85)
-east_x: 104.0          # east loop connector: Lane 2 -> Lane 1 (painted lanes end at x 105)
+west_x: -85.0          # west loop connector Lane 1 -> Lane 2, on the painted Connect_West (x -85, runs north)
+east_x: 105.0          # east loop connector Lane 2 -> Lane 1, on the painted Connect_East (x 105, runs south)
 crossovers_x: [-35.0, -5.0, 61.0]   # extra links Lane 2 -> Lane 1 (shorten return trips), clear of the boarding
                                     # bridge supports between the lanes at x ~ -39, 2, 38; x 61 is also the north lot spine
 
@@ -40,6 +46,15 @@ stand_load_y: 85.5     # just south of the painted load box, where a baggage tra
                        # room for the robot to turn in place (1.07 m swing) clear of it and of the main gear
 stand_lane_offset: 2.0
 
+# South ring, on the painted lanes south of the terminal (its south wall is at y -23.2): Connect_East (x east_x) runs
+# south from Lane 1 to the forecourt, Forecourt_L2 (outer) west, Connect_West (x west_x) north up to Lane 1/2, and
+# Forecourt_L1 (inner, next to the terminal) east, ending on Connect_East. Arrival bag runs take it to reclaim_1.
+south:
+  inner_y: -24.5         # Forecourt_L1 centre line, eastbound (painted y -25.8..-23.2)
+  outer_y: -27.5         # Forecourt_L2 centre line, westbound (painted y -28.8..-26.2)
+  crossovers_x: []       # extra Forecourt_L2 -> Forecourt_L1 links (each south dock spur gets one)
+  east_two_way: true     # Connect_East both ways: arrivals go down it, empty robots come back up it to Lane 1
+
 # Docks: where bag runs load (makeup_N: departure bags) and unload (reclaim_N: arrival bags), in groups, each on a
 # two-way spur from Lane 1 ([x, y] points, the first on Lane 1); a dock hangs off the spur point nearest to it and
 # docks are numbered across the groups.
@@ -48,11 +63,14 @@ docks:
                        # where the baggage chute comes out (y 20.4..23.3, 0.6..0.8 m high). Painted Loading_Lane: a
                        # two-way lane x 62.25..64.75 (centre line x 63.5) from Lane 1 down to a dock box x 61.5..65.5,
                        # y 19.55..24.05 beside the hatch (stop line y 19)
-    spur: [[63.5, 50.0], [63.5, 25.0], [64.7, 23.8], [64.7, 22.2], [64.7, 20.0]]   # down the lane centre, then an
+    spur: [[63.5, 50.0], [63.5, 25.0], [64.7, 23.8], [64.7, 22.2]]   # down the lane centre, then an
                                                                                      # access line along the box's east side
     makeup: [[62.8, 22.2]]   # makeup_1: at the chute exit, facing the hatch; turning in place (1.07 m) stays 0.3 m clear
-                             # of the glass wall's mullions (x 61.43)
-    reclaim: [[62.8, 20.0]]  # reclaim_1: just south of it, 2.2 m apart so both can turn while the other is docked
+                             # of the glass wall's mullions (x 61.43). Departure bags only.
+  - name: south_corner       # arrival bags: dropped at the south end of the hall's east wall (x 61, the hall's SE
+    on_lane: south_inner     # corner at y -23.2), mirroring makeup_1 at its north end. A two-way spur up from
+    spur: [[64.7, -24.5], [64.7, -21.0]]   # Forecourt_L1 (with a cross-over from Forecourt_L2 at x 64.7)
+    reclaim: [[62.8, -21.0]] # reclaim_1: facing the wall, 0.3 m clear of its mullions when turning in place
 
 # Parking lots. Bays come from robots.yaml (`bay`, else the spawn pose; one bay + charger per robot: park_<id>); each
 # lot takes the robots whose id is in its `ids` range, and every robot must be in exactly one lot.

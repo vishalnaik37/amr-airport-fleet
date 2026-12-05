@@ -8,8 +8,13 @@ Graph (world coordinates, map frame):
   * Lane 1 and Lane 2, one-way in opposite directions (layout `lane1_heading`: Lane 1 runs east by default, or
     west), joined at both ends into a loop, plus cross-overs Lane 2 -> Lane 1.
   * Per stand: down lane Lane 1 -> crossing on Lane 2 -> <stand>_load; <stand>_load -> <stand>_exit -> Lane 2.
-  * Docks makeup_N / reclaim_N (where bags are loaded and dropped) in groups, each on a two-way spur from Lane 1
-    (layout `docks`); a dock hangs off the spur point nearest to it.
+  * Optional south ring (layout `south`, needs lane1_heading west): from Lane 1's east end down the east connector
+    to the forecourt, Forecourt outer lane west, the west connector north up to Lane 1's west end; Forecourt inner
+    lane (next to the terminal) east, ending on the east connector; cross-overs Forecourt outer -> inner. With
+    `east_two_way` the east connector also runs north, from the forecourt back up to Lane 1.
+  * Docks makeup_N / reclaim_N (where bags are loaded and dropped) in groups (layout `docks`), each on a two-way
+    spur, a dock hanging off the spur point nearest to it. A spur starts on Lane 1, or (`on_lane: south_inner`) on
+    the Forecourt inner lane, where a cross-over from the outer lane joins it too.
   * One parking bay per robot (park_<id>, also its charger) at the robot's `bay` (robots.yaml; its spawn pose when it
     has none), in parking lots: two-way aisles beside the bays and a two-way spine to the lanes (layout `parking`:
     `rows` lots south of the lanes, `columns` lots north of them).
@@ -136,12 +141,16 @@ def dock_groups(docks, y1):
     {y, makeup: [x, ...], reclaim: [x, ...]} gives one dock at (x, y) per x, straight off Lane 1."""
     if isinstance(docks, dict):
         dy = float(docks['y'])
-        return [([(float(x), y1)], [(f'{kind}_{i}', (float(x), dy))])
+        return [('lane1', [(float(x), y1)], [(f'{kind}_{i}', (float(x), dy))])
                 for kind in ('makeup', 'reclaim') for i, x in enumerate(docks.get(kind, []), start=1)]
     groups, count = [], {'makeup': 0, 'reclaim': 0}
     for grp in docks:
         spur = [(float(x), float(y)) for x, y in grp['spur']]
-        if abs(spur[0][1] - y1) > 1e-6:
+        if grp.get('on_lane'):
+            if grp['on_lane'] != 'south_inner':
+                raise SystemExit(f"dock group {grp.get('name', '?')}: on_lane must be south_inner")
+            groups.append(('south_inner', spur, []))
+        elif abs(spur[0][1] - y1) > 1e-6:
             raise SystemExit(f"dock group {grp.get('name', '?')}: its spur must start on Lane 1 (y {y1}), "
                              f"not at {spur[0]}")
         named = []
@@ -149,7 +158,10 @@ def dock_groups(docks, y1):
             for x, y in grp.get(kind, []):
                 count[kind] += 1
                 named.append((f'{kind}_{count[kind]}', (float(x), float(y))))
-        groups.append((spur, named))
+        if grp.get('on_lane'):
+            groups[-1] = ('south_inner', spur, named)
+        else:
+            groups.append(('lane1', spur, named))
     return groups
 
 
@@ -167,7 +179,7 @@ def build(layout, robots):
     # junction x positions on each lane
     down_x = [float(s['x']) - off for s in stands]
     up_x = [float(s['x']) + off for s in stands]
-    dock_x = [spur[0][0] for spur, _ in groups]
+    dock_x = [spur[0][0] for on, spur, _ in groups if on == 'lane1']
     l1_x = sorted(set([wx, ex] + spines + down_x + dock_x + cross))
     l2_x = sorted(set([wx, ex] + spines + down_x + up_x + cross), reverse=True)
     for xs in (l1_x, l2_x):
@@ -196,8 +208,37 @@ def build(layout, robots):
         g.chain([l1[dx], l2[dx], load])                # down lane, crossing Lane 2
         g.chain([load, exit_, l2[ux]])                 # leave the stand onto Lane 2
 
-    for spur, named in groups:
-        pts = [l1[spur[0][0]]] + [g.v(x, y) for x, y in spur[1:]]
+    south = layout.get('south')
+    south_spurs = [(spur, named) for on, spur, named in groups if on == 'south_inner']
+    if south_spurs and not south:
+        raise SystemExit('docks on_lane: south_inner need the layout\'s `south` ring')
+    if south:
+        if not west:
+            raise SystemExit('the south ring is laid out for lane1_heading: west')
+        yi, yo = float(south['inner_y']), float(south['outer_y'])
+        s_cross = [float(x) for x in south.get('crossovers_x', [])]
+        for spur, _ in south_spurs:
+            if abs(spur[0][1] - yi) > 1e-6:
+                raise SystemExit(f'a south_inner dock spur must start on the Forecourt inner lane (y {yi}), '
+                                 f'not at {spur[0]}')
+        s_cross = sorted(set(s_cross + [spur[0][0] for spur, _ in south_spurs]))
+        li_x = sorted(set([wx, ex] + s_cross))
+        lo_x = sorted(set([wx, ex] + s_cross))
+        for xs in (li_x, lo_x):
+            for a, b in zip(xs, xs[1:]):
+                if b - a < 1.5:
+                    raise SystemExit(f'forecourt junctions at x={a} and x={b} are closer than 1.5 m')
+        li = {x: g.v(x, yi) for x in li_x}
+        lo = {x: g.v(x, yo) for x in lo_x}
+        g.chain([li[x] for x in li_x])                     # Forecourt inner lane, east
+        g.chain([lo[x] for x in reversed(lo_x)])           # Forecourt outer lane, west
+        g.chain([l1[ex], li[ex], lo[ex]], two_way=bool(south.get('east_two_way', False)))   # east connector, south
+                                                           # (and north with east_two_way: back up to Lane 1)
+        g.chain([lo[wx], li[wx], l1[wx]])                  # west connector, north (then Lane 1 -> Lane 2)
+        for x in s_cross:
+            g.lane(lo[x], li[x])                           # cross-overs outer -> inner
+    for on, spur, named in groups:
+        pts = [(l1 if on == 'lane1' else li)[spur[0][0]]] + [g.v(x, y) for x, y in spur[1:]]
         g.chain(pts, two_way=True)
         for name, (x, y) in named:
             near = min(range(len(spur)), key=lambda k: (spur[k][0] - x) ** 2 + (spur[k][1] - y) ** 2)

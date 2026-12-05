@@ -7,7 +7,7 @@
 #   type:    departure (make-up dock -> stand) or arrival (stand -> reclaim dock)
 #   stand:   A1, B2 or C3 (nav graph <stand>_load)
 #   at:      seconds after the scheduler starts at which the runs are sent
-#   runs:    number of bag runs (one robot each); docks rotate over the nav graph's makeup_* / reclaim_* (now makeup_1 / reclaim_1 at the baggage hatch)
+#   runs:    number of bag runs (one robot each); docks rotate over the nav graph's makeup_* / reclaim_* (now makeup_1 at the baggage hatch, reclaim_1 at the hall's south-east corner)
 #   every:   (optional) seconds between those runs, default 0 = all at once
 flights:
   - {flight: DEP101, type: departure, stand: B2, at: 0, runs: 3, every: 20}
