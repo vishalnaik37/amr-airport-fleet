@@ -26,45 +26,101 @@ from nav_msgs.msg import Odometry
 from rclpy.node import Node
 
 
-def shortest_route(graph_file, start_xy, start_name, goal):
+def on_lanes(verts, lanes, p, snap):
+    """[(a, b, t, q, off)] for each lane a -> b passing within snap m of p: q = the closest point on it, t its
+    fraction along the lane, off = its distance from p."""
+    out = []
+    for a, b, *_ in lanes:
+        (ax, ay), (bx, by) = verts[a][:2], verts[b][:2]
+        dx, dy = bx - ax, by - ay
+        n = dx * dx + dy * dy
+        if n == 0:
+            continue
+        t = max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / n))
+        q = (ax + t * dx, ay + t * dy)
+        if math.dist(p, q) <= snap:
+            out.append((a, b, t, q, math.dist(p, q)))
+    return out
+
+
+def shortest_route(graph_file, start_xy, start_name, goal, snap=0.0):
     """[(x, y), ...] along the nav graph from start_name (or the vertex nearest start_xy) to the waypoint `goal`
-    (a name, or "x:y" for the vertex nearest that point)."""
+    (a name, or "x:y" for the vertex nearest that point), and its length.
+
+    snap > 0: a start_xy (when start_name is not given) or "x:y" goal within snap m of a lane joins the graph on
+    that lane, in its direction (the route then starts or ends at the closest point on the lane), instead of at the
+    nearest vertex, which may lie across other lanes. The nearest vertex stays an option, at its straight-line cost."""
     with open(graph_file, 'r', encoding='utf-8') as f:
         level = next(iter(yaml.safe_load(f)['levels'].values()))
     verts, lanes = level['vertices'], level['lanes']
     names = {v[2].get('name'): i for i, v in enumerate(verts) if v[2].get('name')}
+    goal_xy = None
     if goal not in names and ':' in goal:        # "x:y" = the graph vertex nearest that point
-        gx, gy = (float(c) for c in goal.split(':'))
-        names[goal] = min(range(len(verts)), key=lambda i: math.dist(verts[i][:2], (gx, gy)))
+        goal_xy = tuple(float(c) for c in goal.split(':'))
+        names[goal] = min(range(len(verts)), key=lambda i: math.dist(verts[i][:2], goal_xy))
     if goal not in names:
         raise SystemExit(f"--goal {goal}: no such waypoint (known: {', '.join(sorted(names))})")
     start = names.get(start_name)
     if start is None and start_name and ':' in start_name:
         sx, sy = (float(c) for c in start_name.split(':'))
         start = min(range(len(verts)), key=lambda i: math.dist(verts[i][:2], (sx, sy)))
-    if start is None:
-        start = min(range(len(verts)), key=lambda i: math.dist(verts[i][:2], start_xy))
     adj = {i: [] for i in range(len(verts))}
-    for a, b, _ in lanes:
+    for a, b, *_ in lanes:
         adj[a].append((b, math.dist(verts[a][:2], verts[b][:2])))
-    dist, prev, todo = {start: 0.0}, {}, [(0.0, start)]
+    pos = {i: tuple(map(float, v[:2])) for i, v in enumerate(verts)}
+    S, G = 'start', 'goal'                       # virtual nodes for points on a lane
+    via = {}                                     # (i, j) -> (cost, lane point) of the cheapest virtual edge
+
+    def link(i, j, w, q):
+        if (i, j) not in via or w < via[(i, j)][0]:
+            via[(i, j)] = (w, q)
+
+    if start is None and snap > 0:
+        near = min(range(len(verts)), key=lambda i: math.dist(verts[i][:2], start_xy))
+        link(S, near, math.dist(pos[near], start_xy), pos[near])
+        for a, b, t, q, off in on_lanes(verts, lanes, start_xy, snap):
+            link(S, b, off + math.dist(q, pos[b]), q)
+        start = S
+    elif start is None:
+        start = min(range(len(verts)), key=lambda i: math.dist(verts[i][:2], start_xy))
+    target = names[goal]
+    if goal_xy is not None and snap > 0:
+        link(target, G, math.dist(pos[target], goal_xy), pos[target])
+        starts = {(a, b): t for a, b, t, q, off in on_lanes(verts, lanes, start_xy, snap)} if start == S else {}
+        for a, b, t, q, off in on_lanes(verts, lanes, goal_xy, snap):
+            if starts.get((a, b), 2.0) <= t:     # start and goal on the same lane, goal ahead
+                link(S, G, math.dist(start_xy, goal_xy), q)
+            link(a, G, math.dist(pos[a], q) + off, q)
+        target = G
+    for (i, j), (w, q) in via.items():
+        adj.setdefault(i, []).append((j, w))
+    dist, prev, todo, k = {start: 0.0}, {}, [(0.0, 0, start)], 0
     while todo:
-        d, i = heapq.heappop(todo)
-        if i == names[goal]:
+        d, _, i = heapq.heappop(todo)
+        if i == target:
             break
         if d > dist[i]:
             continue
-        for j, w in adj[i]:
+        for j, w in adj.get(i, []):
             if d + w < dist.get(j, math.inf):
                 dist[j], prev[j] = d + w, i
-                heapq.heappush(todo, (d + w, j))
-    if names[goal] not in dist:
-        raise SystemExit(f'no route along the lanes from {verts[start][:2]} to {goal}')
-    path, i = [names[goal]], names[goal]
+                k += 1
+                heapq.heappush(todo, (d + w, k, j))
+    if target not in dist:
+        where = start_xy if start == S else verts[start][:2]
+        raise SystemExit(f'no route along the lanes from {where} to {goal}')
+    path, i = [target], target
     while i != start:
         i = prev[i]
         path.append(i)
-    return [tuple(map(float, verts[i][:2])) for i in reversed(path)], dist[names[goal]]
+    path.reverse()
+    pts = [pos[i] for i in path if i not in (S, G)]
+    if path[0] == S and len(path) > 1:
+        pts.insert(0, via[(S, path[1])][1])         # where the robot joins the lane
+    if path[-1] == G and len(path) > 1:
+        pts.append(via[(path[-2], G)][1])           # where it leaves the lane for the goal point
+    out = [p for n, p in enumerate(pts) if n == 0 or math.dist(p, pts[n - 1]) > 1e-6]
+    return out, dist[target]
 
 
 class LaneDrive(Node):

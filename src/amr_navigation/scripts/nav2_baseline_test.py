@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
-"""Nav2 baseline test (task T07): send each robot to a goal and back with plain Nav2 (no Open-RMF), measure the run
-and write the numbers as results.json and a one-page report index.html.
+"""Nav2 test (tasks T07, T11): send each robot to its goals and back with Nav2 (no Open-RMF), along the lanes of the
+Open-RMF nav graph, measure the run and write the numbers as results.json and a one-page report index.html.
 
   ros2 run amr_navigation nav2_baseline_test.py                       # default missions for iw_hub_1, 7, 11, 27
   ros2 run amr_navigation nav2_baseline_test.py --goals iw_hub_1:C3_load iw_hub_7:-60,70 --dwell 5
+  ros2 run amr_navigation nav2_baseline_test.py --goals "iw_hub_1:makeup_1>B2_load>C3_load>reclaim_1"   # a bag cycle
 
 Needs Isaac Sim (tools/run_isaac_bridge.sh --robots ...) and Nav2 for the same robots (fleet.launch.py robots:=...).
 A goal is a named waypoint of the Open-RMF nav graph (A1_load, makeup_1, park_11, ...) or "x,y" in world metres;
-after it every robot drives back to its spawn pose ("home"). Measured per leg: result, sim time, distance driven,
+several goals joined by ">" are driven one after another; then every robot drives back to its spawn pose ("home").
+
+Robots follow the painted lanes: each leg is the shortest route through the nav graph (one-way lanes respected) from
+the graph vertex nearest the robot to the goal (or, for "x,y" and home, to the vertex nearest it, then the point
+itself), with a waypoint every --lane_step metres, sent as one NavigateThroughPoses goal. Nav2 then only plans
+the short hops between waypoints, which run along the lanes. --straight sends one NavigateToPose goal per leg
+instead (Nav2 plans freely, straight across the apron). Measured per leg: result, sim time, distance driven,
 straight-line distance, final position error; per robot: AMCL error against ground truth; for the fleet: closest
 approach between two robots and the real-time factor. Ground truth is the robot's spawn pose (robots.yaml) composed
 with its Isaac Sim odometry (/chassis/odom_iw_<id>, which starts at zero where the robot spawned).
@@ -22,17 +29,22 @@ import math
 import os
 import time
 
+import sys
+
 import rclpy
 import yaml
 from action_msgs.msg import GoalStatus
 from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
-from nav2_msgs.action import NavigateToPose
+from nav2_msgs.action import NavigateThroughPoses, NavigateToPose
 from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lane_drive import shortest_route  # noqa: E402  (same directory, installed next to this script)
 
 DEFAULT_GOALS = ['iw_hub_1:reclaim_1', 'iw_hub_7:A1_load', 'iw_hub_11:C3_load', 'iw_hub_27:makeup_1']
 STATUS = {GoalStatus.STATUS_SUCCEEDED: 'succeeded', GoalStatus.STATUS_ABORTED: 'aborted',
@@ -82,7 +94,7 @@ class BaselineTest(Node):
     def __init__(self, a, robots, places):
         super().__init__('nav2_baseline_test')
         self.set_parameters([Parameter('use_sim_time', Parameter.Type.BOOL, True)])
-        self.a, self.robots = a, robots
+        self.a, self.robots, self.places = a, robots, places
         self.min_sep = (float('inf'), None, None)
         amcl_qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                               durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -90,7 +102,8 @@ class BaselineTest(Node):
         for r in robots:
             self.create_subscription(Odometry, f'/chassis/odom_iw_{r.id}', r.on_odom, 10)
             self.create_subscription(PoseWithCovarianceStamped, f'/{r.name}/amcl_pose', r.on_amcl, amcl_qos)
-            self.nav[r.name] = ActionClient(self, NavigateToPose, f'/{r.name}/navigate_to_pose')
+            self.nav[r.name] = (ActionClient(self, NavigateToPose, f'/{r.name}/navigate_to_pose') if a.straight else
+                                ActionClient(self, NavigateThroughPoses, f'/{r.name}/navigate_through_poses'))
         self.create_timer(0.2, self.check_separation)
 
     def now_s(self):
@@ -104,28 +117,75 @@ class BaselineTest(Node):
                 if d < self.min_sep[0]:
                     self.min_sep = (d, a.name, b.name)
 
+    def pose_stamped(self, x, y, yaw):
+        ps = PoseStamped()
+        ps.header.frame_id = 'map'
+        ps.header.stamp = self.get_clock().now().to_msg()
+        ps.pose.position.x, ps.pose.position.y = float(x), float(y)
+        ps.pose.orientation.z, ps.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+        return ps
+
+    def lane_route(self, start, label, x, y, yaw):
+        """[(x, y, yaw)] waypoints along the nav graph from `start` (joining the lane it stands on, if any) to the
+        goal, every --lane_step metres, and the route length (m). yaw None = face along the last lane segment."""
+        target = label if label in self.places else f'{x}:{y}'
+        route, _ = shortest_route(self.a.nav_graph, start[:2], None, target, snap=1.0)
+        if math.dist(route[-1], (x, y)) > 0.05:          # "x,y" goal or home: off the graph, drive on to it
+            route.append((x, y))
+        if math.dist(route[0], start[:2]) > 0.05:
+            route.insert(0, tuple(start[:2]))
+        pts = []                                          # [x, y, heading]; a segment's end = a route vertex
+        for (ax, ay), (bx, by) in zip(route, route[1:]):
+            d = math.dist((ax, ay), (bx, by))
+            if d < 1e-6:
+                continue
+            h = math.atan2(by - ay, bx - ax)
+            k = max(1, math.ceil(d / self.a.lane_step))
+            pts += [[ax + (bx - ax) * i / k, ay + (by - ay) * i / k, h, i == k] for i in range(1, k + 1)]
+        for p, q in zip(pts, pts[1:]):
+            if p[3]:
+                p[2] = q[2]                               # at a vertex, face the way the robot leaves it
+        if yaw is not None and pts:
+            pts[-1][2] = yaw
+        pts = [tuple(p[:3]) for p in pts]
+        length = sum(math.dist(a, b) for a, b in zip(route, route[1:]))
+        while len(pts) > 1 and math.dist(pts[0][:2], start[:2]) <= 0.8:   # skip the ones it stands on
+            pts.pop(0)
+        return pts, round(length, 1)
+
     def start(self, r):
         self.next_leg(r)
 
-    def next_leg(self, r):
-        r.leg += 1
+    def next_leg(self, r, retry=False):
+        if not retry:
+            r.leg += 1
+            r.tries = 0
         if r.leg >= len(r.legs):
             r.done = True
             self.get_logger().info(f'[{r.name}] all legs done')
             return
         label, x, y, yaw = r.legs[r.leg]
-        goal = NavigateToPose.Goal()
-        goal.pose = PoseStamped()
-        goal.pose.header.frame_id = 'map'
-        goal.pose.header.stamp = self.get_clock().now().to_msg()
-        goal.pose.pose.position.x, goal.pose.pose.position.y = x, y
-        goal.pose.pose.orientation.z, goal.pose.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
         start = r.truth or r.spawn
-        r.current = {'robot': r.name, 'leg': label, 'goal': [round(x, 2), round(y, 2)],
-                     'from': [round(start[0], 2), round(start[1], 2)],
-                     'straight_m': round(math.hypot(x - start[0], y - start[1]), 2),
-                     't0': self.now_s(), 'odo0': r.odometer, 'recoveries': 0, 'wall0': time.time()}
-        self.get_logger().info(f'[{r.name}] leg {r.leg + 1}/{len(r.legs)}: -> {label} ({x:.1f}, {y:.1f})')
+        if self.a.straight:
+            goal = NavigateToPose.Goal()
+            goal.pose = self.pose_stamped(x, y, yaw if yaw is not None else math.atan2(y - start[1], x - start[0]))
+            route_m, n = None, 1
+        else:
+            poses, route_m = self.lane_route(start, label, x, y, yaw)
+            goal = NavigateThroughPoses.Goal()
+            goal.poses = [self.pose_stamped(*p) for p in poses]
+            n = len(poses)
+        if retry:                                          # same leg, re-planned from where the robot is
+            r.current.update({'lane_m': route_m, 'retries': r.tries})
+        else:
+            r.current = {'robot': r.name, 'leg': label, 'goal': [round(x, 2), round(y, 2)],
+                         'from': [round(start[0], 2), round(start[1], 2)],
+                         'straight_m': round(math.hypot(x - start[0], y - start[1]), 2),
+                         'lane_m': route_m, 't0': self.now_s(), 'odo0': r.odometer, 'recoveries': 0,
+                         'retries': 0, 'wall0': time.time()}
+        self.get_logger().info(f'[{r.name}] leg {r.leg + 1}/{len(r.legs)}{" retry " + str(r.tries) if retry else ""}: '
+                               f'-> {label} ({x:.1f}, {y:.1f})'
+                               + (f', {route_m} m along the lanes, {n} waypoints' if route_m is not None else ''))
 
         def feedback(fb):
             r.current['recoveries'] = max(r.current['recoveries'], fb.feedback.number_of_recoveries)
@@ -144,6 +204,11 @@ class BaselineTest(Node):
 
     def finish_leg(self, r, status):
         if r.current is None:
+            return
+        if status in ('aborted', 'rejected') and r.tries < self.a.retries:
+            r.tries += 1                                   # like a fleet manager: re-plan from here and go again
+            self.get_logger().warn(f'[{r.name}] {r.current["leg"]}: {status}; retry {r.tries}/{self.a.retries}')
+            self.next_leg(r, retry=True)
             return
         c, now = r.current, self.now_s()
         gx, gy = c['goal']
@@ -296,7 +361,8 @@ def report_html(data, robots, map_yaml):
         f"<tr><td>{html.escape(leg['robot'])}</td><td>{html.escape(leg['leg'])}</td>"
         f"<td class='{'ok' if leg['result'] == 'succeeded' else 'bad'}'>{leg['result']}</td>"
         f"<td>{leg['sim_s']}</td><td>{leg['wall_s']}</td><td>{leg['driven_m']}</td><td>{leg['straight_m']}</td>"
-        f"<td>{fmt(leg['efficiency'])}</td><td>{leg['final_error_m']}</td><td>{leg['recoveries']}</td></tr>"
+        f"<td>{fmt(leg['efficiency'])}</td><td>{leg['final_error_m']}</td><td>{leg['recoveries']}</td>"
+        f"<td>{leg.get('retries', 0)}</td></tr>"
         for leg in data['legs'])
     robot_rows = ''.join(
         f"<tr><td>{html.escape(r['robot'])}</td><td>{r['legs_ok']} / {r['legs']}</td><td>{r['distance_m']}</td>"
@@ -304,7 +370,7 @@ def report_html(data, robots, map_yaml):
         for r in data['robots'])
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>T07 Nav2 baseline: {len(robots)} AMRs</title>
+<title>Nav2 test: {len(robots)} AMRs</title>
 <style>
  body {{ font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; color: #1f2328; margin: 0; background: #f6f7f9; }}
  main {{ max-width: 960px; margin: 0 auto; padding: 28px 20px 48px; }}
@@ -323,14 +389,15 @@ def report_html(data, robots, map_yaml):
  svg {{ width: 100%; height: auto; display: block; }}
  figcaption, .note {{ color: #57606a; font-size: 13px; margin-top: 8px; }}
 </style></head><body><main>
-<h1>T07 base pipeline: Nav2 baseline with {len(robots)} AMRs</h1>
+<h1>Nav2 test with {len(robots)} AMRs</h1>
 <p class="sub">{html.escape(s['scene'])} in Isaac Sim → per-robot Nav2 (AMCL, NavFn, Regulated Pure Pursuit) on
-{html.escape(s['map'])}. Each robot drives to its goal, waits {s['dwell_s']} s and drives back to its spawn pose.
-No Open-RMF: robots plan independently. Run {html.escape(s['started'])}.</p>
+{html.escape(s['map'])}. Each robot drives to its goals, waits {s['dwell_s']} s at each and drives back to its spawn
+pose. Routing: {html.escape(s.get('routing', 'straight (NavigateToPose)'))}. No Open-RMF: robots do not coordinate.
+Run {html.escape(s['started'])}.</p>
 <div class="tiles">{''.join(f'<div class="tile"><b>{v}</b><span>{html.escape(k)}</span></div>' for k, v in tiles)}</div>
 <h2>Legs</h2>
 <table><tr><th>Robot</th><th>Leg</th><th>Result</th><th>Sim s</th><th>Wall s</th><th>Driven m</th>
-<th>Straight m</th><th>Efficiency</th><th>End error m</th><th>Recoveries</th></tr>{leg_rows}</table>
+<th>Straight m</th><th>Efficiency</th><th>End error m</th><th>Recoveries</th><th>Retries</th></tr>{leg_rows}</table>
 <h2>Robots</h2>
 <table><tr><th>Robot</th><th>Legs ok</th><th>Distance m</th><th>AMCL err mean m</th><th>AMCL err max m</th>
 <th>AMCL samples</th></tr>{robot_rows}</table>
@@ -348,7 +415,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     nav_share = get_package_share_directory('amr_navigation')
     ap.add_argument('--goals', nargs='+', default=DEFAULT_GOALS,
-                    help='robot:goal pairs, goal = nav graph waypoint or x,y (default: %(default)s)')
+                    help='robot:goal pairs, goal = nav graph waypoint or x,y, or several joined by ">" '
+                         '(default: %(default)s)')
     ap.add_argument('--robots_file', default=os.path.join(nav_share, 'config', 'robots.yaml'))
     ap.add_argument('--nav_graph', default=os.path.join(get_package_share_directory('amr_rmf_maps'),
                                                         'nav_graphs', '0.yaml'))
@@ -359,6 +427,11 @@ def main():
     ap.add_argument('--stagger', type=float, default=0.0, help='sim seconds between robot starts')
     ap.add_argument('--leg_timeout', type=float, default=600.0, help='sim seconds before a leg is cancelled')
     ap.add_argument('--continue_on_failure', action='store_true', help='drive back home even if the goal failed')
+    ap.add_argument('--straight', action='store_true',
+                    help='one NavigateToPose goal per leg: Nav2 plans freely instead of along the lanes')
+    ap.add_argument('--lane_step', type=float, default=6.0, help='metres between waypoints along a lane')
+    ap.add_argument('--retries', type=int, default=2,
+                    help='times an aborted leg is re-planned from where the robot is and sent again')
     ap.add_argument('--out', default=os.path.join(os.environ.get('PWD', '.'), 'docs', 'results', 't07_baseline'))
     a = ap.parse_args()
 
@@ -375,9 +448,8 @@ def main():
             raise SystemExit(f'{name} is not in {a.robots_file}')
         cfg = fleet[name]
         sx, sy = float(cfg['spawn']['x']), float(cfg['spawn']['y'])
-        gx, gy = goal_xy(goal, places)
-        out_yaw = math.atan2(gy - sy, gx - sx)
-        robots.append(Robot(cfg, [(goal, gx, gy, out_yaw), ('home', sx, sy, float(cfg['spawn'].get('yaw', 0.0)))]))
+        legs = [(g, *goal_xy(g, places), None) for g in goal.split('>')]
+        robots.append(Robot(cfg, legs + [('home', sx, sy, float(cfg['spawn'].get('yaw', 0.0)))]))
 
     rclpy.init()
     node = BaselineTest(a, robots, places)
@@ -386,7 +458,8 @@ def main():
         log.info('waiting for Nav2 action servers and odometry ...')
         for r in robots:
             if not node.nav[r.name].wait_for_server(timeout_sec=180.0):
-                raise SystemExit(f'/{r.name}/navigate_to_pose is not available: is Nav2 running for {r.name}?')
+                raise SystemExit(f'/{r.name}/navigate_{"to_pose" if a.straight else "through_poses"} is not '
+                                 f'available: is Nav2 running for {r.name}?')
         t_wait = time.time()
         while any(r.truth is None for r in robots) and time.time() - t_wait < 60:
             rclpy.spin_once(node, timeout_sec=0.1)
@@ -404,6 +477,7 @@ def main():
             rclpy.spin_once(node, timeout_sec=0.1)
         wall, sim = time.time() - wall0, node.now_s() - sim0
         meta = {'scene': a.scene, 'map': os.path.basename(a.map), 'started': started, 'dwell_s': a.dwell,
+                'routing': 'straight (NavigateToPose)' if a.straight else 'nav graph lanes (NavigateThroughPoses)',
                 'sim_duration_s': round(sim, 1), 'wall_duration_s': round(wall, 1),
                 'real_time_factor': round(sim / wall, 2) if wall > 0 else None,
                 'min_separation_m': round(node.min_sep[0], 2) if node.min_sep[1] else None,

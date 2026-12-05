@@ -198,7 +198,8 @@ ros2 run amr_navigation prepare_map.py --map src/amr_navigation/maps/airport_raw
   --out src/amr_navigation/maps/airport.yaml --spawn 57 57.5 1.5708 --robots src/amr_navigation/config/robots.yaml \
   --resolution 0.1 --clean \
   --erase 64.68 -32.2 65.68 27.07 --erase -63.32 -32.2 -62.32 27.07 \
-  --erase 61.8 26.07 65.68 27.07 --erase -63.32 26.07 -60.3 27.07     # slab edges, see below
+  --erase 61.8 26.07 65.68 27.07 --erase -63.32 26.07 -60.3 27.07 \
+  --free-lanes src/amr_rmf_maps/nav_graphs/0.yaml     # --erase: slab edges, see below
 ros2 run amr_navigation make_keepout_mask.py --map src/amr_navigation/maps/airport.yaml \
   --zones src/amr_navigation/config/keepout_zones.yaml --out src/amr_navigation/maps/keepout_mask.yaml
 cbs        # installs the new map and keep-out mask
@@ -212,7 +213,11 @@ map. `--clean` fills the streaks and specks of unknown that SLAM leaves in open 
 range: gaps up to 2 cells wide and pockets up to 1 m² bounded by free cells) and removes lone wall cells with only
 free space around them; unknown next to walls is kept. On the repo's map that made 288 m² free and removed 7 lone
 wall cells. `--erase XMIN YMIN XMAX YMAX` (repeatable) frees the wall cells inside a world rectangle, before
-`--clean`: walls SLAM drew that are not there for the robots (the slab edges below).
+`--clean`: walls SLAM drew that are not there for the robots (the slab edges below). `--free-lanes NAV_GRAPH` makes
+the unknown cells within 1.5 m (`--lane-width 3.0`) of every nav graph lane free, also before `--clean`: on open
+apron the LiDAR hits nothing, so SLAM left stretches of the painted lanes unknown (most of Connect_East, x 105, and
+the forecourt ends), and Nav2's NavFn planner failed there ("Failed to create a plan from potential"). Wall cells are
+never changed, and live obstacles still come from the LiDAR. On the repo's map it freed 682 m².
 
 Check the SLAM map against the scene-built one (`tools/compare_maps.py`, which also draws
 [docs/results/slam/airport_slam_vs_scene.png](docs/results/slam/airport_slam_vs_scene.png): scene walls black, SLAM
@@ -223,7 +228,7 @@ python3 tools/compare_maps.py --map src/amr_navigation/maps/airport.yaml \
   --truth src/amr_navigation/maps/airport_v5.yaml --overlay docs/results/slam/airport_slam_vs_scene.png
 ```
 
-For the repo's map (the whole airport: x -98..117, y -33..97; 10 190 m² seen free, all four sides of the terminal):
+For the repo's map (the whole airport: x -98..117, y -33..97; 10 853 m² free after `--free-lanes`, all four sides of the terminal):
 95.3 % of its walls lie within 0.1 m of the scene walls and 100 % within 0.5 m, with no offset (best fit 0.00 m,
 0.00°).
 
@@ -302,31 +307,54 @@ ros2 run amr_navigation nav2_baseline_test.py                                   
   `lidar_merger.launch.py` therefore runs a `scan_accumulator.py` per LiDAR that assembles full rotations before
   merging (`accumulate:=false` turns it off). Without it AMCL drifted metres off on the apron and long legs aborted.
 * `--goals iw_hub_1:C3_load iw_hub_7:-60,70 ...` picks other goals (nav graph waypoints or `x,y`).
+* Legs follow the nav graph lanes since T11 (see below); `--straight` gives the original T07 behaviour.
 
 ### Nav2 on the SLAM map (task T11)
 
 Nav2 now runs on the T10 SLAM map: one stack per robot (namespace `iw_hub_N`) sharing one map server, AMCL started at
-each robot's `robots.yaml` spawn pose, keep-out filter off (until T24). Results in `docs/results/t11_nav2/`:
+each robot's `robots.yaml` spawn pose, keep-out filter off (until T24). The robots drive the painted lanes:
+`nav2_baseline_test.py` routes every leg along the shortest path on the Open-RMF nav graph
+(`src/amr_rmf_maps/nav_graphs/0.yaml`, the same one-way lanes Open-RMF uses) and sends it as one
+`NavigateThroughPoses` goal with a pose every 6 m (`--lane_step`) and at each lane corner. A leg that aborts is
+re-planned from where the robot stands, up to `--retries 2` times (none were needed below). `--straight` sends a single
+`NavigateToPose` goal instead, which is plain Nav2 cutting across the open apron. Results in `docs/results/t11_nav2/`:
 
-| Test | Legs | Distance | AMCL error mean / max | Final error | Closest approach |
-|---|---|---|---|---|---|
-| One robot (iw_hub_1): makeup_1, reclaim_1, forecourt (75, -24.5), each and back | 6/6 | 402 m | 0.14–0.18 / 0.42 m | 0.11–0.43 m | – |
-| Four robots at once (the T07 test): iw_hub_1 → reclaim_1, 7 → A1_load, 11 → C3_load, 27 → makeup_1, and back | 8/8 | 436 m | 0.14 / 0.49 m | 0.07–0.38 m | 1.58 m (11 / 27) |
+| Test | Legs | Distance | AMCL error mean / max | Final error | Off the lanes (median / max) | Closest approach |
+|---|---|---|---|---|---|---|
+| One robot (iw_hub_1), a bag cycle: makeup_1 (point 1) → B2_load → C3_load → reclaim_1 (point 2, via Connect_East) → home | 5/5 | 708 m | 0.15 / 0.48 m | 0.16–0.37 m | 0.11 / 0.49 m | – |
+| Four robots at once (the T07 test): iw_hub_1 → reclaim_1, 7 → A1_load, 11 → C3_load, 27 → makeup_1, and back | 8/8 | 803 m | 0.14 / 0.50 m | 0.12–0.41 m | 0.07–0.14 / 0.69 m | 3.95 m (11 / 27) |
 
-The single-robot runs cross where the slab-edge lines were (the forecourt run crosses x 65.18 at y 0.7), and are
-recorded in `docs/results/nav2_slam_map/iw_hub_1_nav2_tour.mp4` (3 min, 4× simulation speed, chase camera and view
-from above). The four-robot run:
+"Off the lanes" is the distance of each recorded track point from the nearest nav graph lane. The earlier plain-Nav2
+runs (single far goals) were a median 1–6 m and up to 23 m off the lanes; these stay on them. A robot that starts
+on a lane but not at a graph vertex (iw_hub_11 spawns on Lane 1 at (50, 50)) joins that lane where it stands and in its
+direction (`shortest_route(..., snap=1.0)` in `lane_drive.py`). It used to head for the nearest vertex, which cut
+2 m across Lane 2 and added 30 m. The single-robot cycle is recorded in
+`docs/results/nav2_slam_map/iw_hub_1_nav2_tour.mp4` (5 min, 4× simulation speed, chase camera and view from above).
 
 ```bash
-tools/run_isaac_bridge.sh --headless --robots 1,7,11,27 --no-avatars
-ros2 launch amr_navigation fleet.launch.py robots:=iw_hub_1,iw_hub_7,iw_hub_11,iw_hub_27 keepout:=false rviz:=false
-ros2 run amr_navigation nav2_baseline_test.py --out docs/results/t11_nav2/four_robots     # 283 s sim, 15 min wall
+tools/run_isaac_bridge.sh --headless --robots 1 --no-avatars              # terminal 1
+ros2 launch amr_navigation fleet.launch.py robots:=iw_hub_1 keepout:=false rviz:=false
+ros2 run amr_navigation nav2_baseline_test.py --goals "iw_hub_1:makeup_1>B2_load>C3_load>reclaim_1" \
+  --leg_timeout 900 --out docs/results/t11_nav2/one_robot                 # 1255 s sim, 48 min wall
 ```
 
-Compared with T07 on the scene-built map (8/8, AMCL 0.15 / 0.39 m), the SLAM map localises as well. This is the
-baseline for Open-RMF. Plain Nav2 drives straight across the open apron instead of along the painted lanes, and
-does not coordinate robots. iw_hub_11 and iw_hub_27 passed 1.58 m apart, and each only avoided the other as a live
-obstacle. Lanes, traffic rules and keeping robots apart are what the Open-RMF nav graph and fleet adapter add.
+The four-robot run is the T07 command above with `--out docs/results/t11_nav2/four_robots` (637 s sim, 35 min wall).
+`--goals robot:a>b>c` chains goals for one robot before it drives home.
+With four stacks starting at once, a bringup sometimes aborts (`Aborting bringup` in the launch output: the map
+server's lifecycle call failed, or a planner timed out waiting for its robot's first AMCL pose). Twice in five launches
+on 5 Dec. Stop the launch and start it again; Isaac Sim can keep running.
+
+**AMCL on open apron.** Connect_East (x 105) has nothing within LiDAR range for about 17 m (y 49 to 32), so AMCL
+can only use odometry there. With the motion noise at 0.05 (`alpha1..5`), the particle cloud spread metres along that
+stretch, and the leg to reclaim_1 aborted with empty plans. Replaying the T10 bag along Connect_East through four AMCL
+copies gave a peak error of 28 m at 0.05, 2.4 m at 0.005, 1.3 m at 0.0005 and 0.18 m at 0.00005, because Isaac
+Sim's odometry is exact. `nav2_template.yaml` now uses 0.00005. This value only suits the simulator: on a real robot
+use 0.1–0.2 and add landmarks (or a GNSS/UWB fix) along featureless lanes.
+
+Compared with T07 on the scene-built map (8/8, AMCL 0.15 / 0.39 m), the SLAM map localises as well. Nav2 still
+does not coordinate robots: nothing books a lane or holds a robot back at a junction, and the robots only avoid each
+other as live obstacles (an earlier run of the same test had two of them pass 1.40 m apart). Booking lanes and
+keeping robots apart are what the Open-RMF fleet adapter adds.
 
 ### Lane drive video
 

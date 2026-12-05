@@ -17,6 +17,10 @@
 4. Erase (--erase XMIN YMIN XMAX YMAX, repeatable): wall cells inside the world rectangle become free, before --clean.
    For walls SLAM saw that are not there for the robots, e.g. the airport forecourt slab's rim before the scene lowered
    it under the LiDAR plane (README: "Slab edges").
+5. Free the lanes (--free-lanes NAV_GRAPH): unknown cells within --lane-width / 2 of any lane of the Open-RMF nav
+   graph become free, before --clean. On open apron (Connect_East, the forecourt ends) the LiDAR hits nothing, so
+   SLAM leaves the painted lanes unknown, and Nav2's NavFn planner can fail there; the lanes are where the robots
+   drive and are clear in the scene. Wall cells are never changed, and live obstacles still come from the LiDAR.
 """
 import argparse
 import math
@@ -106,6 +110,28 @@ def erase(rows, nw, nh, res, org_x, org_y, rects):
     return [g[r].tobytes() for r in range(nh)], int(hit.sum())
 
 
+def free_lanes(rows, nw, nh, res, org_x, org_y, graph_file, width):
+    """Make unknown cells within width / 2 of any nav graph lane free; returns rows and the count."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    with open(graph_file, 'r', encoding='utf-8') as f:
+        level = next(iter(yaml.safe_load(f)['levels'].values()))
+    verts = level['vertices']
+    img = Image.new('L', (nw, nh), 0)
+    d = ImageDraw.Draw(img)
+    px = lambda v: ((v[0] - org_x) / res, nh - (v[1] - org_y) / res)
+    w = max(1, int(round(width / res)))
+    for a, b, *_ in level['lanes']:
+        d.line([px(verts[a]), px(verts[b])], fill=255, width=w)
+        for v in (verts[a], verts[b]):                     # round the joints
+            x, y = px(v)
+            d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
+    g = np.frombuffer(b''.join(rows), dtype=np.uint8).reshape(nh, nw).copy()
+    hit = (np.asarray(img) > 0) & (g >= 50) & (g <= 250)
+    g[hit] = FREE
+    return [g[r].tobytes() for r in range(nh)], int(hit.sum())
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--map', required=True, help='map YAML from map_saver_cli')
@@ -128,6 +154,9 @@ def main():
     ap.add_argument('--erase', nargs=4, type=float, action='append', default=[],
                     metavar=('XMIN', 'YMIN', 'XMAX', 'YMAX'),
                     help='world rectangle whose wall cells become free (step 4 above); repeat for more')
+    ap.add_argument('--free-lanes', default=None, metavar='NAV_GRAPH',
+                    help='Open-RMF nav graph whose lanes are made free where the map is unknown (step 5 above)')
+    ap.add_argument('--lane-width', type=float, default=3.0, help='width of the freed band along each lane (m)')
     a = ap.parse_args()
     if a.spawn is not None and len(a.spawn) not in (2, 3):
         ap.error('--spawn takes X Y or X Y YAW')
@@ -199,6 +228,10 @@ def main():
     if a.erase:
         rows, n = erase(rows, nw, nh, res, org_x, org_y, a.erase)
         erased = f'; erased {n} wall cells in {len(a.erase)} rectangles'
+
+    if a.free_lanes:
+        rows, n = free_lanes(rows, nw, nh, res, org_x, org_y, a.free_lanes, a.lane_width)
+        erased += f'; {n} unknown cells along the lanes made free ({n * res * res:.0f} m^2)'
 
     cleaned = ''
     if a.clean:
