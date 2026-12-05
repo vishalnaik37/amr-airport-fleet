@@ -194,7 +194,7 @@ while mapping. Then save and prepare:
 ros2 run nav2_map_server map_saver_cli -f src/amr_navigation/maps/airport_raw --ros-args -p use_sim_time:=true
 ros2 run amr_navigation prepare_map.py --map src/amr_navigation/maps/airport_raw.yaml \
   --out src/amr_navigation/maps/airport.yaml --spawn 57 57.5 1.5708 --robots src/amr_navigation/config/robots.yaml \
-  --resolution 0.1
+  --resolution 0.1 --clean
 ros2 run amr_navigation make_keepout_mask.py --map src/amr_navigation/maps/airport.yaml \
   --zones src/amr_navigation/config/keepout_zones.yaml --out src/amr_navigation/maps/keepout_mask.yaml
 cbs        # installs the new map and keep-out mask
@@ -204,7 +204,10 @@ cbs        # installs the new map and keep-out mask
 SLAM starts the map where that robot stood, facing the way it faced, so the script rotates the map by YAW and shifts it
 by (X, Y) to get Isaac Sim world coordinates, which is what `robots.yaml` and AMCL use. The script also grows the map to cover every spawn
 point: SLAM leaves out open apron where the LiDAR hits nothing, and Nav2 cannot plan for a robot standing outside the
-map.
+map. `--clean` fills the streaks and specks of unknown that SLAM leaves in open apron (its rays miss cells at long
+range: gaps up to 2 cells wide and pockets up to 1 m² bounded by free cells) and removes lone wall cells with only
+free space around them; unknown next to walls is kept. On the repo's map that made 143 m² free and removed 10 wall
+cells, 9 of them noise, without losing any scene wall.
 
 Check the SLAM map against the scene-built one (`tools/compare_maps.py`, which also draws
 [docs/results/slam/airport_slam_vs_scene.png](docs/results/slam/airport_slam_vs_scene.png): scene walls black, SLAM
@@ -215,8 +218,8 @@ python3 tools/compare_maps.py --map src/amr_navigation/maps/airport.yaml \
   --truth src/amr_navigation/maps/airport_v5.yaml --overlay docs/results/slam/airport_slam_vs_scene.png
 ```
 
-For the repo's map (x -71..75, y -15..98 seen; 5240 m² of apron seen free): SLAM walls lie a median 0.10 m from
-the scene walls, 79 % within 0.3 m and 98.5 % within 0.5 m. The remaining error is a constant 0.24° rotation about
+For the repo's map (x -71..75, y -15..98 seen; 5380 m² of apron seen free): SLAM walls lie a median 0.10 m from
+the scene walls, 79 % within 0.3 m and 98.6 % within 0.5 m. The remaining error is a constant 0.24° rotation about
 the start pose (up to 0.5 m at the west end of the terminal façade (y 46.6), 110 m from the start). It is there from the
 start of the tour, so it is not drift: SLAM and Isaac's odometry agree within 7 mm after the 738 m loop, and the
 LiDAR mounts are square to `base_link`. `--spawn 57 57.5 1.5749` (yaw +0.24°) removes it: 97.6 % within 0.3 m.

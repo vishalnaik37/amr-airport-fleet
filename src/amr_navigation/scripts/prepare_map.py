@@ -10,6 +10,10 @@
    standing outside the map, and Nav2 cannot plan from there. The map is grown to cover every spawn point and bay in
    robots.yaml (plus --margin metres) and any --bounds rectangle; new cells are "unknown" (Nav2 plans through
    unknown, live obstacles still come from the LiDAR) or, with --fill free, free.
+3. Clean (--clean): SLAM leaves streaks and specks of unknown in open apron where its rays at long range miss cells,
+   and the odd lone wall cell. Unknown gaps up to 2 cells wide in free space and unknown pockets of up to
+   --clean-pocket m^2 bounded only by free cells become free; wall cells with only free cells around them become
+   free. Unknown next to walls and wall cells next to unknown are kept: those may be real objects seen once.
 """
 import argparse
 import math
@@ -55,6 +59,36 @@ def rotate(w, h, px, res, ox, oy, yaw):
     return nw, nh, out.tobytes(), x0, y0
 
 
+def clean(rows, nw, nh, res, pocket_m2):
+    """Fill SLAM's unknown streaks and pockets in free space and drop lone wall cells; returns rows and counts."""
+    import numpy as np
+    from scipy import ndimage
+
+    g = np.frombuffer(b''.join(rows), dtype=np.uint8).reshape(nh, nw).copy()
+    occ, free = g < 50, g > 250
+    unk = ~occ & ~free
+    k = np.ones((3, 3), bool)
+    gaps = unk & ndimage.binary_closing(free, structure=k)              # unknown gaps <= 2 cells wide
+    rest = unk & ~gaps
+    lab, n = ndimage.label(rest)
+    pockets = np.zeros_like(rest)
+    if n:
+        idx = np.arange(1, n + 1)
+        size = ndimage.sum(rest, lab, idx)
+        near_wall = ndimage.maximum(ndimage.binary_dilation(occ, structure=k), lab, idx)
+        edge = np.zeros_like(rest)
+        edge[0, :] = edge[-1, :] = edge[:, 0] = edge[:, -1] = True
+        on_edge = ndimage.maximum(edge, lab, idx)
+        keep = (size * res * res <= pocket_m2) & (near_wall == 0) & (on_edge == 0)
+        pockets = np.isin(lab, idx[keep])
+    lab, n = ndimage.label(occ, structure=k)
+    single = np.isin(lab, np.nonzero(ndimage.sum(occ, lab, np.arange(1, n + 1)) == 1)[0] + 1) if n else occ & False
+    ring = np.array([[1, 1, 1], [1, 0, 1], [1, 1, 1]])
+    lone = single & (ndimage.convolve((g > 250).astype(np.uint8), ring, mode='constant') == 8)
+    g[gaps | pockets | lone] = FREE
+    return [g[r].tobytes() for r in range(nh)], int(gaps.sum()), int(pockets.sum()), int(lone.sum())
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--map', required=True, help='map YAML from map_saver_cli')
@@ -70,6 +104,10 @@ def main():
     ap.add_argument('--resolution', type=float, default=None,
                     help='downsample to this cell size (an integer multiple of the input), e.g. 0.1: a whole-airport '
                          'map at 0.05 m is ~11 M cells per costmap; a cell becomes occupied if any sub-cell is')
+    ap.add_argument('--clean', action='store_true',
+                    help='fill unknown streaks and pockets in free space and drop lone wall cells (step 3 above)')
+    ap.add_argument('--clean-pocket', type=float, default=1.0, metavar='M2',
+                    help='largest unknown pocket bounded by free cells that --clean fills (m^2)')
     a = ap.parse_args()
     if a.spawn is not None and len(a.spawn) not in (2, 3):
         ap.error('--spawn takes X Y or X Y YAW')
@@ -137,6 +175,12 @@ def main():
         rows, nw, nh, res = out_rows, nw // k, nh // k, k * res
         meta['resolution'] = res
 
+    cleaned = ''
+    if a.clean:
+        rows, gaps, pockets, lone = clean(rows, nw, nh, res, a.clean_pocket)
+        cleaned = (f'; cleaned: {gaps} gap and {pockets} pocket cells of unknown made free '
+                   f'({(gaps + pockets) * res * res:.0f} m^2), {lone} lone wall cells removed')
+
     out_yaml = os.path.abspath(a.out)
     out_pgm = os.path.splitext(out_yaml)[0] + '.pgm'
     with open(out_pgm, 'wb') as f:
@@ -148,7 +192,7 @@ def main():
         yaml.safe_dump(meta, f, sort_keys=False)
     print(f'{out_yaml}: {nw} x {nh} cells at {res} m = {nw * res:.1f} x {nh * res:.1f} m, '
           f'world x {meta["origin"][0]:.2f}..{meta["origin"][0] + nw * res:.2f}, '
-          f'y {meta["origin"][1]:.2f}..{meta["origin"][1] + nh * res:.2f} (added cells: {a.fill})')
+          f'y {meta["origin"][1]:.2f}..{meta["origin"][1] + nh * res:.2f} (added cells: {a.fill}){cleaned}')
 
 
 if __name__ == '__main__':
