@@ -195,7 +195,9 @@ while mapping. Then save and prepare:
 ros2 run nav2_map_server map_saver_cli -f src/amr_navigation/maps/airport_raw --ros-args -p use_sim_time:=true
 ros2 run amr_navigation prepare_map.py --map src/amr_navigation/maps/airport_raw.yaml \
   --out src/amr_navigation/maps/airport.yaml --spawn 57 57.5 1.5708 --robots src/amr_navigation/config/robots.yaml \
-  --resolution 0.1 --clean
+  --resolution 0.1 --clean \
+  --erase 64.68 -32.2 65.68 27.07 --erase -63.32 -32.2 -62.32 27.07 \
+  --erase 61.8 26.07 65.68 27.07 --erase -63.32 26.07 -60.3 27.07     # slab edges, see below
 ros2 run amr_navigation make_keepout_mask.py --map src/amr_navigation/maps/airport.yaml \
   --zones src/amr_navigation/config/keepout_zones.yaml --out src/amr_navigation/maps/keepout_mask.yaml
 cbs        # installs the new map and keep-out mask
@@ -207,8 +209,9 @@ by (X, Y) to get Isaac Sim world coordinates, which is what `robots.yaml` and AM
 point: SLAM leaves out open apron where the LiDAR hits nothing, and Nav2 cannot plan for a robot standing outside the
 map. `--clean` fills the streaks and specks of unknown that SLAM leaves in open apron (its rays miss cells at long
 range: gaps up to 2 cells wide and pockets up to 1 m² bounded by free cells) and removes lone wall cells with only
-free space around them; unknown next to walls is kept. On the repo's map that made 143 m² free and removed 10 wall
-cells, 9 of them noise, without losing any scene wall.
+free space around them; unknown next to walls is kept. On the repo's map that made 288 m² free and removed 7 lone
+wall cells. `--erase XMIN YMIN XMAX YMAX` (repeatable) frees the wall cells inside a world rectangle, before
+`--clean`: walls SLAM drew that are not there for the robots (the slab edges below).
 
 Check the SLAM map against the scene-built one (`tools/compare_maps.py`, which also draws
 [docs/results/slam/airport_slam_vs_scene.png](docs/results/slam/airport_slam_vs_scene.png): scene walls black, SLAM
@@ -219,15 +222,25 @@ python3 tools/compare_maps.py --map src/amr_navigation/maps/airport.yaml \
   --truth src/amr_navigation/maps/airport_v5.yaml --overlay docs/results/slam/airport_slam_vs_scene.png
 ```
 
-For the repo's map (the whole airport: x -98..117, y -33..97; 10 180 m² seen free, all four sides of the terminal):
-90.3 % of its walls lie within 0.1 m of the scene walls and 94.8 % within 0.5 m, with no offset (best fit 0.00 m,
-0.00°). North apron and stands, the terminal's walls and the south forecourt are 98–100 % within 0.5 m. Most of the
-rest (about 600 cells) are two dotted lines about 4 m outside the hall's east and west walls and a short bar across
-the hatch spur at y 26.6: the edge of the 0.15 m slab round the terminal, which the LiDAR (only 1.3 cm above it)
-catches when the robot pitches; the scene map leaves out everything below 0.17 m, and in the simulation robots drive
-through the slab (no collider). Clear them before navigating on this map. SLAM sees 57 % of the scene walls next to
-seen space: aircraft bodies, vehicle decks and the like stand above the LiDAR plane (z 0.163 m), so only their wheels
-and gear show up, while the scene map includes everything from 0.17 to 1.2 m.
+For the repo's map (the whole airport: x -98..117, y -33..97; 10 190 m² seen free, all four sides of the terminal):
+95.3 % of its walls lie within 0.1 m of the scene walls and 100 % within 0.5 m, with no offset (best fit 0.00 m,
+0.00°).
+
+**Slab edges.** The terminal stands on a forecourt slab (x -62.8..65.2, y -32.9..26.6) with no collider. Its rim
+used to be 0.17 m high, just above the LiDAR plane (z 0.163 m), and the LiDAR caught it whenever the robot pitched:
+in 27–31 % of the scans taken near it. SLAM drew dotted lines 4 m outside the hall's east and west walls and short
+bars across the hatch spur at y 26.6, about 900 wall cells. For Nav2 those were walls on the static map: the global
+planner was blocked along 95 % of the east edge and 46 % of the west edge, and squeezed through gaps in the lines.
+The obstacle layer would also have marked the same rim from live scans. The scene now scales the slab to 0.7 of its
+height (`xformOp:scale` on `/World/airport_big/Airport_terminal/Forecourt/Forecourt`): rim 0.12 m, surface 0.106 m,
+both below the LiDAR. A drive from park_1 to makeup_1 and back (2124 scans in range of the east edge) now has no
+returns from it, and the `--erase` rectangles above remove the old lines from the map, which this SLAM run recorded
+before the change. The slab's south edge (y -32.9) is a real wall in the scene and is kept. After the erase the
+edges block 0.3 % of their length for the planner (the real wall at the south corners), and grid plans park_1 →
+makeup_1 → B2_load and C3_load → reclaim_1 → park_25 keep the robot's inscribed radius clear of every wall.
+
+SLAM sees 57 % of the scene walls next to seen space: aircraft bodies, vehicle decks and the like stand above the
+LiDAR plane (z 0.163 m), so only their wheels and gear show up, while the scene map includes everything from 0.17 to 1.2 m.
 
 In simulation the map is built on Isaac Sim's odometry (`use_scan_matching: false` in `config/slam_airport.yaml`):
 the odometry is exact, while the open apron gives the scan matcher little to hold on to. With scan matching on, a

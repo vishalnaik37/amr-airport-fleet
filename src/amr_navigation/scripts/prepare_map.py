@@ -14,6 +14,9 @@
    and the odd lone wall cell. Unknown gaps up to 2 cells wide in free space and unknown pockets of up to
    --clean-pocket m^2 bounded only by free cells become free; wall cells with only free cells around them become
    free. Unknown next to walls and wall cells next to unknown are kept: those may be real objects seen once.
+4. Erase (--erase XMIN YMIN XMAX YMAX, repeatable): wall cells inside the world rectangle become free, before --clean.
+   For walls SLAM saw that are not there for the robots, e.g. the airport forecourt slab's rim before the scene lowered
+   it under the LiDAR plane (README: "Slab edges").
 """
 import argparse
 import math
@@ -89,6 +92,20 @@ def clean(rows, nw, nh, res, pocket_m2):
     return [g[r].tobytes() for r in range(nh)], int(gaps.sum()), int(pockets.sum()), int(lone.sum())
 
 
+def erase(rows, nw, nh, res, org_x, org_y, rects):
+    """Make the wall cells whose centres lie in any (xmin, ymin, xmax, ymax) world rectangle free."""
+    import numpy as np
+    g = np.frombuffer(b''.join(rows), dtype=np.uint8).reshape(nh, nw).copy()
+    cols, rws = np.meshgrid(np.arange(nw), np.arange(nh))
+    X, Y = org_x + (cols + 0.5) * res, org_y + (nh - rws - 0.5) * res
+    inside = np.zeros_like(g, dtype=bool)
+    for x0, y0, x1, y1 in rects:
+        inside |= (X >= min(x0, x1)) & (X <= max(x0, x1)) & (Y >= min(y0, y1)) & (Y <= max(y0, y1))
+    hit = inside & (g < 50)
+    g[hit] = FREE
+    return [g[r].tobytes() for r in range(nh)], int(hit.sum())
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--map', required=True, help='map YAML from map_saver_cli')
@@ -108,6 +125,9 @@ def main():
                     help='fill unknown streaks and pockets in free space and drop lone wall cells (step 3 above)')
     ap.add_argument('--clean-pocket', type=float, default=1.0, metavar='M2',
                     help='largest unknown pocket bounded by free cells that --clean fills (m^2)')
+    ap.add_argument('--erase', nargs=4, type=float, action='append', default=[],
+                    metavar=('XMIN', 'YMIN', 'XMAX', 'YMAX'),
+                    help='world rectangle whose wall cells become free (step 4 above); repeat for more')
     a = ap.parse_args()
     if a.spawn is not None and len(a.spawn) not in (2, 3):
         ap.error('--spawn takes X Y or X Y YAW')
@@ -175,6 +195,11 @@ def main():
         rows, nw, nh, res = out_rows, nw // k, nh // k, k * res
         meta['resolution'] = res
 
+    erased = ''
+    if a.erase:
+        rows, n = erase(rows, nw, nh, res, org_x, org_y, a.erase)
+        erased = f'; erased {n} wall cells in {len(a.erase)} rectangles'
+
     cleaned = ''
     if a.clean:
         rows, gaps, pockets, lone = clean(rows, nw, nh, res, a.clean_pocket)
@@ -192,7 +217,7 @@ def main():
         yaml.safe_dump(meta, f, sort_keys=False)
     print(f'{out_yaml}: {nw} x {nh} cells at {res} m = {nw * res:.1f} x {nh * res:.1f} m, '
           f'world x {meta["origin"][0]:.2f}..{meta["origin"][0] + nw * res:.2f}, '
-          f'y {meta["origin"][1]:.2f}..{meta["origin"][1] + nh * res:.2f} (added cells: {a.fill}){cleaned}')
+          f'y {meta["origin"][1]:.2f}..{meta["origin"][1] + nh * res:.2f} (added cells: {a.fill}){erased}{cleaned}')
 
 
 if __name__ == '__main__':
