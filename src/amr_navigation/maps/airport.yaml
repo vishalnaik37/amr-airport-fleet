@@ -2,8 +2,8 @@ image: airport.pgm
 mode: trinary
 resolution: 0.1
 origin:
-- -98.031
-- -17.555
+- -98.034
+- -33.051
 - 0.0
 negate: 0
 occupied_thresh: 0.65

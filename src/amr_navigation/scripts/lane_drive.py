@@ -27,14 +27,21 @@ from rclpy.node import Node
 
 
 def shortest_route(graph_file, start_xy, start_name, goal):
-    """[(x, y), ...] along the nav graph from start_name (or the vertex nearest start_xy) to the waypoint `goal`."""
+    """[(x, y), ...] along the nav graph from start_name (or the vertex nearest start_xy) to the waypoint `goal`
+    (a name, or "x:y" for the vertex nearest that point)."""
     with open(graph_file, 'r', encoding='utf-8') as f:
         level = next(iter(yaml.safe_load(f)['levels'].values()))
     verts, lanes = level['vertices'], level['lanes']
     names = {v[2].get('name'): i for i, v in enumerate(verts) if v[2].get('name')}
+    if goal not in names and ':' in goal:        # "x:y" = the graph vertex nearest that point
+        gx, gy = (float(c) for c in goal.split(':'))
+        names[goal] = min(range(len(verts)), key=lambda i: math.dist(verts[i][:2], (gx, gy)))
     if goal not in names:
         raise SystemExit(f"--goal {goal}: no such waypoint (known: {', '.join(sorted(names))})")
     start = names.get(start_name)
+    if start is None and start_name and ':' in start_name:
+        sx, sy = (float(c) for c in start_name.split(':'))
+        start = min(range(len(verts)), key=lambda i: math.dist(verts[i][:2], (sx, sy)))
     if start is None:
         start = min(range(len(verts)), key=lambda i: math.dist(verts[i][:2], start_xy))
     adj = {i: [] for i in range(len(verts))}
@@ -153,7 +160,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--robot', default='iw_hub_1')
     ap.add_argument('--goal', default='C3_load',
-                    help='nav graph waypoint (A1_load, makeup_1, park_11, ...), or several, comma-separated, for a tour')
+                    help='nav graph waypoint (A1_load, makeup_1, park_11, ..., or x:y for the vertex nearest that '
+                         'point), or several, comma-separated, for a tour')
     ap.add_argument('--speed', type=float, default=0.8, help='top speed on straight lanes (m/s)')
     ap.add_argument('--turn-rate', type=float, default=0.8, help='top turning rate (rad/s)')
     ap.add_argument('--lookahead', type=float, default=1.0, help='pure pursuit lookahead (m)')

@@ -14,3 +14,11 @@ slam_toolbox:
     scan_topic: /iw_hub_1/scan_merged_1   # 360 deg merged scan from lidar_merger.launch.py
     max_laser_range: 40.0                 # the lidars' far range in amr.usd
     resolution: 0.05                      # metres per map cell
+    # Isaac Sim's odometry is exact (SLAM and odometry agreed within 7 mm after a 738 m loop), while the open apron
+    # gives the scan matcher little to hold on to: on the 80 m east connector and the forecourt there is one wall or
+    # none within the lidars' 40 m. With the defaults a 1.2 km whole-airport tour drew the terminal's south wall
+    # 1.2 m thick; with tighter matching (0.3 m search window, higher odometry penalties) the heading still drifted
+    # down the east connector. So in simulation the scans are placed at the odometry pose (no scan matching, no loop
+    # closure). On a real robot, whose odometry drifts, set use_scan_matching back to true.
+    use_scan_matching: false
+    do_loop_closing: false

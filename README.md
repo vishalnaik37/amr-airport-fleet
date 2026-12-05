@@ -175,17 +175,18 @@ cbs        # installs the new map and keep-out mask
 ```
 
 Alternatively, map it with SLAM (T10) and pass the result as `map:=` to the launch files. The repo's
-`maps/airport.yaml` is such a SLAM map, made like this (~35 min):
+`maps/airport.yaml` is such a map of the whole airport, made like this (~55 min):
 
 ```bash
 tools/run_isaac_bridge.sh --headless --robots 1 --no-avatars                  # terminal 1: Isaac Sim, iw_hub_1 only
 ros2 launch amr_navigation slam.launch.py                                     # terminal 2: merger + SLAM
 ros2 run amr_navigation lane_drive.py --robot iw_hub_1 --speed 0.7 --turn-rate 0.5 \
-  --goal C3_load,B2_load,A1_load,park_7,makeup_1,park_1                       # terminal 3: a 738 m tour of the lanes
+  --goal C3_load,reclaim_1,-85:-24.5,park_7,A1_load,B2_load,makeup_1,park_40,park_1   # terminal 3: 1123 m of lanes
 ```
 
-`lane_drive.py` drives the robot along the nav graph lanes past all three stands, the west bays and the baggage hatch
-and back to its bay (1222 s of simulation time). To drive by hand instead:
+`lane_drive.py` drives the robot along the nav graph lanes: stand C3, down Connect_East to reclaim_1, round the whole
+south forecourt and up Connect_West (`-85:-24.5` = the lane vertex nearest that point), the west lot, stands A1 and
+B2, the baggage hatch, the east depot and back to its bay (1834 s of simulation time). To drive by hand instead:
 `ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=cmd_vel_iw_1`; drive slowly, SLAM only adds
 a scan after about 0.5 m or 30° of movement. Watch `/map` grow in RViz (fixed frame `map`). Do not restart Isaac Sim
 while mapping. Then save and prepare:
@@ -218,14 +219,22 @@ python3 tools/compare_maps.py --map src/amr_navigation/maps/airport.yaml \
   --truth src/amr_navigation/maps/airport_v5.yaml --overlay docs/results/slam/airport_slam_vs_scene.png
 ```
 
-For the repo's map (x -71..75, y -15..98 seen; 5380 m² of apron seen free): SLAM walls lie a median 0.10 m from
-the scene walls, 79 % within 0.3 m and 98.6 % within 0.5 m. The remaining error is a constant 0.24° rotation about
-the start pose (up to 0.5 m at the west end of the terminal façade (y 46.6), 110 m from the start). It is there from the
-start of the tour, so it is not drift: SLAM and Isaac's odometry agree within 7 mm after the 738 m loop, and the
-LiDAR mounts are square to `base_link`. `--spawn 57 57.5 1.5749` (yaw +0.24°) removes it: 97.6 % within 0.3 m.
-SLAM sees 40 % of the scene walls next to seen space: aircraft bodies, vehicle decks and the like stand above the
-LiDAR plane (z 0.163 m), so only their wheels and gear show up, while the scene map includes everything from 0.17 to
-1.2 m.
+For the repo's map (the whole airport: x -98..117, y -33..97; 10 180 m² seen free, all four sides of the terminal):
+90.3 % of its walls lie within 0.1 m of the scene walls and 94.8 % within 0.5 m, with no offset (best fit 0.00 m,
+0.00°). North apron and stands, the terminal's walls and the south forecourt are 98–100 % within 0.5 m. Most of the
+rest (about 600 cells) are two dotted lines about 4 m outside the hall's east and west walls and a short bar across
+the hatch spur at y 26.6: the edge of the 0.15 m slab round the terminal, which the LiDAR (only 1.3 cm above it)
+catches when the robot pitches; the scene map leaves out everything below 0.17 m, and in the simulation robots drive
+through the slab (no collider). Clear them before navigating on this map. SLAM sees 57 % of the scene walls next to
+seen space: aircraft bodies, vehicle decks and the like stand above the LiDAR plane (z 0.163 m), so only their wheels
+and gear show up, while the scene map includes everything from 0.17 to 1.2 m.
+
+In simulation the map is built on Isaac Sim's odometry (`use_scan_matching: false` in `config/slam_airport.yaml`):
+the odometry is exact, while the open apron gives the scan matcher little to hold on to. With scan matching on, a
+first map of the north side only (738 m tour) came out 98.5 % within 0.5 m but turned by 0.24°; whole-airport tours
+drifted on the 80 m east connector and the forecourt (one wall or none within 40 m): the default settings drew the
+terminal's south wall 1.2 m thick (81 % within 0.5 m), and a tighter 0.3 m search window still turned the south side
+by about 1 m. On a real robot, whose odometry drifts, turn scan matching back on.
 
 ### 2. Navigate
 
@@ -315,13 +324,21 @@ Install RMF once: `sudo apt install ros-jazzy-rmf-dev`.
 ### Nav graph
 
 The graph follows the lane markings of `scene/airport_scene_v5.usd`. One-way loop: Lane 1 west (y 50, by the
-terminal's north face) and Lane 2 east (y 54, by the stands), joined at x −84 and x 104, plus cross-overs
-Lane 2 → Lane 1 at x −35, −5 and 61. Each stand (A1, B2, C3) has a painted entry lane from Lane 1, across Lane 2, up
+terminal's north face) and Lane 2 east (y 54, by the stands), joined at x −85 and x 105, plus cross-overs
+Lane 2 → Lane 1 at x −35, −5 and 61. A south ring follows the painted lanes round the terminal: Connect_East
+(x 105) runs from Lane 1 down to the forecourt and, two-way, back up (layout `south.east_two_way`), Forecourt_L2 (y −27.5) west, Connect_West (x −85) north back up to
+Lane 1 / Lane 2, and Forecourt_L1 (y −24.5, along the terminal's south wall) east, with a cross-over L2 → L1 at
+x 64.7. The arrows painted on Connect_East and Connect_West were flipped (5 Dec) to match this flow. Each stand (A1, B2, C3) has a painted entry lane from Lane 1, across Lane 2, up
 to `<stand>_load` (y 85.5, beside the aircraft), a link east to `<stand>_exit` and a painted exit lane back to
-Lane 2. Docks `makeup_1` (departure bags) and `reclaim_1` (arrival bags) are at the terminal's baggage hatch
-(`/World/wall_hatch`, hall east wall x 61, where the baggage chute comes out): a two-way spur runs from Lane 1 down the
-painted loading lane (x 63.5) into its dock box (y 19.5–24), and the docks sit side by side facing the hatch
-(x 62.8, y 22.2 and 20.0). More dock groups can be added under `docks` in the layout. Every robot has a bay `park_<id>`, which is also its charger: its
+Lane 2. Departure bags are loaded at `makeup_1`, at the terminal's baggage hatch (`/World/wall_hatch`, hall east
+wall x 61, where the baggage chute comes out): a two-way spur runs from Lane 1 down the painted loading lane (x 63.5)
+into its dock box, and the dock faces the hatch at (62.8, 22.2): the north end of the hall's east wall. Arrival bags
+are dropped at `reclaim_1` at the wall's south end, by the hall's south-east corner: a two-way spur runs up from
+Forecourt_L1 at x 64.7 and the dock faces the wall at (62.8, −21.0). So a departure run is makeup_1 → loading lane →
+Lane 1 → stand (B2: 142 m), and an arrival run is stand → Lane 2 → Connect_East → Forecourt_L2 → reclaim_1 (C3:
+239 m); the empty robot then goes east along Forecourt_L1 and back up Connect_East to Lane 1 (reclaim_1 → park_1:
+180 m, → depot bay park_25: 186 m). More dock groups can be added under `docks`
+in the layout. Every robot has a bay `park_<id>`, which is also its charger: its
 `robots.yaml` `bay`, or its spawn pose when it has none. Bays are grouped into parking lots (`parking` in
 `config/airside_layout.yaml`):
 
