@@ -3,9 +3,11 @@
 
   ros2 run amr_navigation lane_drive.py --robot iw_hub_1 --goal C3_load
   ros2 run amr_navigation lane_drive.py --robot iw_hub_7 --goal makeup_1 --speed 0.6 --done-file /tmp/done
+  ros2 run amr_navigation lane_drive.py --goal C3_load,B2_load,A1_load,park_1     # a tour: one goal after another
 
 The route is the shortest path through the nav graph (its one-way lanes respected) from the robot's bay
-(park_<id>, else the waypoint nearest its spawn pose) to --goal. The robot follows it with pure pursuit, turning in
+(park_<id>, else the waypoint nearest its spawn pose) to --goal; with several goals (comma-separated), from each
+goal on to the next. The robot follows it with pure pursuit, turning in
 place where the lane turns sharply, on its Isaac Sim odometry (/chassis/odom_iw_<id>, zero at the spawn pose) composed
 with its spawn pose from robots.yaml: the scene's ground truth, so no map or localisation is needed. It drives
 /cmd_vel_iw_<id>, stops at the goal and exits (writing --done-file, if given). Obstacles are not checked: the lanes
@@ -113,8 +115,9 @@ class LaneDrive(Node):
         now = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         self.t0 = self.t0 if self.t0 is not None else now
         x, y, yaw = self.pose(msg)
-        gx, gy = self.route[-1]
-        to_goal = math.dist((x, y), (gx, gy))
+        tx, ty, i = self.lookahead(x, y)
+        # the goal counts only on the last segment: a tour may pass it, or start there, before the end
+        to_goal = math.dist((x, y), self.route[-1]) if self.seg >= len(self.route) - 2 else math.inf
         cmd = Twist()
         if to_goal < self.a.tolerance:
             self.pub.publish(cmd)
@@ -125,7 +128,6 @@ class LaneDrive(Node):
                 with open(self.a.done_file, 'w', encoding='utf-8') as f:
                     f.write(f'{self.a.goal} {now - self.t0:.1f}\n')
             return
-        tx, ty, i = self.lookahead(x, y)
         err = math.remainder(math.atan2(ty - y, tx - x) - yaw, math.tau)
         # turn in place when facing well away from the lane (corners), until lined up again
         self.turning = abs(err) > (math.radians(12) if self.turning else math.radians(40))
@@ -150,7 +152,8 @@ def main():
         nav, rmf = os.path.join(here, '..'), os.path.join(here, '..', '..', 'amr_rmf_maps')
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--robot', default='iw_hub_1')
-    ap.add_argument('--goal', default='C3_load', help='nav graph waypoint (A1_load, makeup_1, park_11, ...)')
+    ap.add_argument('--goal', default='C3_load',
+                    help='nav graph waypoint (A1_load, makeup_1, park_11, ...), or several, comma-separated, for a tour')
     ap.add_argument('--speed', type=float, default=0.8, help='top speed on straight lanes (m/s)')
     ap.add_argument('--turn-rate', type=float, default=0.8, help='top turning rate (rad/s)')
     ap.add_argument('--lookahead', type=float, default=1.0, help='pure pursuit lookahead (m)')
@@ -165,7 +168,11 @@ def main():
         raise SystemExit(f'--robot {a.robot} not in {a.robots_file}')
     robot = robots[a.robot]
     spawn = (float(robot['spawn']['x']), float(robot['spawn']['y']))
-    route, length = shortest_route(a.nav_graph, spawn, f"park_{robot['id']}", a.goal)
+    route, length, start = [], 0.0, f"park_{robot['id']}"
+    for goal in [g.strip() for g in a.goal.split(',') if g.strip()]:
+        leg, n = shortest_route(a.nav_graph, route[-1] if route else spawn, start, goal)
+        route += leg[1:] if route and math.dist(route[-1], leg[0]) < 1e-6 else leg
+        length, start = length + n, goal
     if math.dist(route[0], spawn) > 0.05:
         route.insert(0, spawn)               # start from where the robot stands
     rclpy.init()

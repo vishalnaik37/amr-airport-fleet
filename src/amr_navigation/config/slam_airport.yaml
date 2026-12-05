@@ -1,4 +1,4 @@
-# SLAM Toolbox: map the airport scene (scene/archive/merge_airport.usd) with iw_hub_1 driven in Isaac Sim.
+# SLAM Toolbox: map the airport scene (scene/airport_scene_v5.usd) with iw_hub_1 driven in Isaac Sim (README, T10).
 #
 #   ros2 launch amr_navigation slam.launch.py            # starts the LiDAR merger + SLAM Toolbox with this file
 #   ros2 launch amr_navigation slam.launch.py robot:=iw_hub_2   # map with another robot ("iw_hub_1" is swapped)

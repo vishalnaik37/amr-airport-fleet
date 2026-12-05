@@ -174,16 +174,21 @@ ros2 run amr_navigation make_keepout_mask.py --map src/amr_navigation/maps/airpo
 cbs        # installs the new map and keep-out mask
 ```
 
-Alternatively, map it with SLAM and pass the result as `map:=` to the launch files:
+Alternatively, map it with SLAM (T10) and pass the result as `map:=` to the launch files. The repo's
+`maps/airport.yaml` is such a SLAM map, made like this (~35 min):
 
 ```bash
-tools/run_isaac_bridge.sh --cmd-vel-topic cmd_vel_iw_1                       # terminal 1: Isaac Sim
+tools/run_isaac_bridge.sh --headless --robots 1 --no-avatars                  # terminal 1: Isaac Sim, iw_hub_1 only
 ros2 launch amr_navigation slam.launch.py                                     # terminal 2: merger + SLAM
-ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=cmd_vel_iw_1   # terminal 3
+ros2 run amr_navigation lane_drive.py --robot iw_hub_1 --speed 0.7 --turn-rate 0.5 \
+  --goal C3_load,B2_load,A1_load,park_7,makeup_1,park_1                       # terminal 3: a 738 m tour of the lanes
 ```
 
-Watch `/map` grow in RViz (fixed frame `map`). Drive slowly along the terminal, the stands and the aircraft; SLAM
-only adds a scan after about 0.5 m or 30° of movement. Do not restart Isaac Sim while mapping. Then save and prepare:
+`lane_drive.py` drives the robot along the nav graph lanes past all three stands, the west bays and the baggage hatch
+and back to its bay (1222 s of simulation time). To drive by hand instead:
+`ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=cmd_vel_iw_1`; drive slowly, SLAM only adds
+a scan after about 0.5 m or 30° of movement. Watch `/map` grow in RViz (fixed frame `map`). Do not restart Isaac Sim
+while mapping. Then save and prepare:
 
 ```bash
 ros2 run nav2_map_server map_saver_cli -f src/amr_navigation/maps/airport_raw --ros-args -p use_sim_time:=true
@@ -199,8 +204,25 @@ cbs        # installs the new map and keep-out mask
 SLAM starts the map where that robot stood, facing the way it faced, so the script rotates the map by YAW and shifts it
 by (X, Y) to get Isaac Sim world coordinates, which is what `robots.yaml` and AMCL use. The script also grows the map to cover every spawn
 point: SLAM leaves out open apron where the LiDAR hits nothing, and Nav2 cannot plan for a robot standing outside the
-map. The `maps/airport.yaml` in the repo is an early SLAM test map of a small area (x -23..15, y -33..37) that
-does not reach the v5 lanes and stands.
+map.
+
+Check the SLAM map against the scene-built one (`tools/compare_maps.py`, which also draws
+[docs/results/slam/airport_slam_vs_scene.png](docs/results/slam/airport_slam_vs_scene.png): scene walls black, SLAM
+walls red):
+
+```bash
+python3 tools/compare_maps.py --map src/amr_navigation/maps/airport.yaml \
+  --truth src/amr_navigation/maps/airport_v5.yaml --overlay docs/results/slam/airport_slam_vs_scene.png
+```
+
+For the repo's map (x -71..75, y -15..98 seen; 5240 m² of apron seen free): SLAM walls lie a median 0.10 m from
+the scene walls, 79 % within 0.3 m and 98.5 % within 0.5 m. The remaining error is a constant 0.24° rotation about
+the start pose (up to 0.5 m at the west end of the terminal façade (y 46.6), 110 m from the start). It is there from the
+start of the tour, so it is not drift: SLAM and Isaac's odometry agree within 7 mm after the 738 m loop, and the
+LiDAR mounts are square to `base_link`. `--spawn 57 57.5 1.5749` (yaw +0.24°) removes it: 97.6 % within 0.3 m.
+SLAM sees 40 % of the scene walls next to seen space: aircraft bodies, vehicle decks and the like stand above the
+LiDAR plane (z 0.163 m), so only their wheels and gear show up, while the scene map includes everything from 0.17 to
+1.2 m.
 
 ### 2. Navigate
 

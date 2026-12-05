@@ -3,9 +3,10 @@
   ros2 launch amr_navigation slam.launch.py                  # map with iw_hub_1
   ros2 launch amr_navigation slam.launch.py robot:=iw_hub_2
 
-Drive the robot (teleop on /cmd_vel_iw_N), watch /map in RViz (fixed frame "map"), then save:
-  ros2 run nav2_map_server map_saver_cli -f src/amr_navigation/maps/airport --ros-args -p use_sim_time:=true
-and shift the saved origin by the robot's spawn pose so the map lines up with the Isaac Sim world (README).
+Drive the robot (lane_drive.py with a tour of goals, or teleop on /cmd_vel_iw_N), watch /map in RViz (fixed frame
+"map"), then save:
+  ros2 run nav2_map_server map_saver_cli -f src/amr_navigation/maps/airport_raw --ros-args -p use_sim_time:=true
+and align it to the Isaac Sim world with prepare_map.py --spawn <the robot's spawn pose> (README, "Map the airport").
 """
 import os
 import sys
