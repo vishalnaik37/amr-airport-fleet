@@ -1,0 +1,20 @@
+# T14 scenario 2: a ramp crew member steps into the stand lane in front of a robot.
+title: Human in the robot's path
+description: >
+  A departure robot with bags for C3 turns north into the C3 stand lane (x 28.2). As it enters the lane, ramp crew
+  member ramp_crew_1a (standing beside the lane at y 62.5) walks into the lane 8 m ahead of the robot, stands there
+  for 40 s and then walks on across to the exit lane side.
+  Question for T15: does the robot see the person in time, stop or steer round them, and keep a safe distance?
+robots: [1, 2]
+avatars: [ramp_crew_1a]
+record_robot: 0                     # follow the robot at work (RMF picks it)
+record_view: [28.5, 44.0, 24.0, 28.5, 64.0, 0.0]
+tasks:
+  - {type: departure, stand: C3, dock: makeup_1, flight: DEP302}
+events:
+  - name: crew_steps_into_lane
+    when: {near: [28.2, 54.0], within: 2.0}        # a robot entering the C3 stand lane
+    do: walk
+    prim: /World/Avatars/ramp_crew_1a
+    path: [[28.2, 62.5, 40.0], [30.2, 62.5]]       # into the lane centre, wait 40 s, on to between the lanes
+    speed: 1.0

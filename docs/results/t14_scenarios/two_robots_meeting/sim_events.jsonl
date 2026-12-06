@@ -1,0 +1,3 @@
+{"t": null, "action": "scenario", "detail": "two_robots_meeting: 0 world events, robots iw_hub_1, iw_hub_2"}
+{"t": 1117.28, "action": "closest", "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)", "metres": 2.09, "robot": "iw_hub_1,iw_hub_2", "at": [59.36, 55.4]}
+{"t": 1172.73, "action": "finish", "detail": "all world events finished"}

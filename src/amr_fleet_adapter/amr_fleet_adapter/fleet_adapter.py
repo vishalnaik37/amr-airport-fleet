@@ -6,7 +6,8 @@
 The robot list comes from amr_navigation/config/robots.yaml (charger = park_<id>); fleet settings from
 config/fleet_config.yaml; the nav graph from amr_rmf_maps/nav_graphs/0.yaml. A robot joins RMF when its first AMCL
 pose arrives, so robots that are not in the scene yet are simply not used. perform_action "load" / "unload" wait for
-the simulated crew and move the robot's lift.
+the simulated crew and move the robot's lift; at a dock whose belt is stopped (/belts/<dock>/running false) they
+pause until it runs again, and RMF is told the action will take longer.
 """
 import argparse
 import datetime
@@ -48,6 +49,7 @@ class RobotAdapter:
         self.update_handle = None
         self.execution = None          # current RMF command (navigation leg or action)
         self.action = None             # (category, end time [s], lift height) while performing an action
+        self.belt_wait = None          # (dock, remaining action s, since [s]) while a stopped belt pauses the action
         self.gave_up = False
 
     # --- RMF callbacks -------------------------------------------------------
@@ -69,8 +71,27 @@ class RobotAdapter:
         lift = self.cfg.get('lift_heights', {}).get(category)
         now = self.api.get_clock().now().nanoseconds * 1e-9
         self.node.get_logger().info(f'[{self.name}] action "{category}" for {duration:.0f} s')
-        self.execution, self.action = execution, (category, now + duration, lift)
+        self.execution, self.action, self.belt_wait = execution, (category, now + duration, lift), None
         execution.update_remaining_time(datetime.timedelta(seconds=duration))
+
+    def belt_paused(self, now):
+        """True while the action waits for a stopped belt at the robot's dock (load / unload only)."""
+        category, end, lift = self.action
+        dock = self.api.stopped_belt_near(self.name) if category in ('load', 'unload') else None
+        if dock is not None:
+            if self.belt_wait is None:
+                self.belt_wait = (dock, max(0.0, end - now), now)
+                self.node.get_logger().warn(f'[{self.name}] belt at {dock} stopped: "{category}" paused')
+            # RMF: still the same work left, plus an unknown wait; report the remaining work time
+            self.execution.update_remaining_time(datetime.timedelta(seconds=self.belt_wait[1]))
+            return True
+        if self.belt_wait is not None:
+            dock, remaining, since = self.belt_wait
+            self.action = (category, now + remaining, lift)
+            self.belt_wait = None
+            self.node.get_logger().info(f'[{self.name}] belt at {dock} running again after {now - since:.0f} s: '
+                                        f'"{category}" resumed ({remaining:.0f} s left)')
+        return False
 
     # --- periodic update -----------------------------------------------------
     def state(self):
@@ -87,8 +108,10 @@ class RobotAdapter:
         # 1. finish the current command (from Nav2's result / the action timer), whatever AMCL's uncertainty
         if self.execution is not None:
             if self.action is not None:
+                now = self.api.get_clock().now().nanoseconds * 1e-9
+                paused = self.belt_paused(now)
                 category, end, lift = self.action
-                if self.api.get_clock().now().nanoseconds * 1e-9 >= end:
+                if not paused and now >= end:
                     if lift is not None:
                         self.api.set_lift(self.name, lift)
                     self.node.get_logger().info(f'[{self.name}] action "{category}" done')
@@ -129,6 +152,10 @@ def main(argv=sys.argv):
     a = ap.parse_args(rclpy.utilities.remove_ros_args(argv)[1:])
 
     robots = load_robots(a.robots_file, a.robots)
+    with open(a.nav_graph, 'r', encoding='utf-8') as f:
+        graph = yaml.safe_load(f)
+    docks = {v[2]['name']: (float(v[0]), float(v[1])) for level in graph['levels'].values()
+             for v in level['vertices'] if str(v[2].get('name', '')).startswith(('makeup_', 'reclaim_'))}
     with open(a.fleet_config, 'r', encoding='utf-8') as f:
         config = yaml.safe_load(f)
     cfg = config.pop('adapter', {})
@@ -138,7 +165,8 @@ def main(argv=sys.argv):
     with os.fdopen(fd, 'w', encoding='utf-8') as f:
         yaml.safe_dump(config, f, sort_keys=False)
 
-    fleet_config = rmf_easy.FleetConfiguration.from_config_files(merged, a.nav_graph, a.server_uri)
+    server_uri = a.server_uri or None             # '' from the launch file = no API server
+    fleet_config = rmf_easy.FleetConfiguration.from_config_files(merged, a.nav_graph, server_uri)
     if fleet_config is None:
         raise SystemExit(f'Open-RMF could not parse {a.fleet_config} (merged: {merged}) with {a.nav_graph}')
     fleet_config.default_max_merge_waypoint_distance = float(cfg.get('max_merge_waypoint_distance', 0.5))
@@ -163,7 +191,7 @@ def main(argv=sys.argv):
         node.set_parameters([rclpy.parameter.Parameter('use_sim_time', rclpy.Parameter.Type.BOOL, True)])
         adapter.node.use_sim_time()
     fleet_handle = adapter.add_easy_fleet(fleet_config)
-    api = RobotAPI(robots, cfg, use_sim_time)
+    api = RobotAPI(robots, cfg, use_sim_time, docks)
     map_name = cfg.get('map_name', 'L1')
     robot_adapters = {r['name']: RobotAdapter(r['name'], api, node, map_name, cfg) for r in robots}
     adapter.start()

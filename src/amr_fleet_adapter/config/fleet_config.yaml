@@ -45,6 +45,7 @@ adapter:
   max_pose_covariance: 2.0     # hold the pose in RMF while AMCL's x variance exceeds this (m^2, sigma ~1.4 m);
                                # commands still finish from Nav2's result
   nav_retries: 3               # re-send an aborted Nav2 goal this many times before leaving it to RMF
+  dock_radius: 1.5             # m: a load / unload within this of a dock waits while its belt is stopped
   action_durations:            # s of simulated crew work per perform_action category
     load: 20.0
     unload: 20.0

@@ -4,6 +4,9 @@ Per robot iw_hub_N (from amr_navigation/config/robots.yaml):
   pose     <- /iw_hub_N/amcl_pose            (geometry_msgs/PoseWithCovarianceStamped, map frame)
   goals    -> /iw_hub_N/navigate_to_pose     (nav2_msgs/action/NavigateToPose)
   lift     -> /iwhub_lift_N                  (std_msgs/Float64, metres; Isaac Sim lift graph)
+Per dock (makeup_N / reclaim_N in the nav graph):
+  belt     <- /belts/<dock>/running          (std_msgs/Bool, latched; missing = running). While a dock's belt is
+                                             stopped, load / unload there waits (problem scenario "belt stopped")
 Based on the RobotClientAPI of the Multi-AMR-Fleet-Coordination-Isaac-Sim-OpenRMF project.
 """
 import math
@@ -17,7 +20,7 @@ from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
-from std_msgs.msg import Float64
+from std_msgs.msg import Bool, Float64
 
 
 def yaw_from_quaternion(q):
@@ -44,7 +47,7 @@ class RobotState:
 
 
 class RobotAPI(Node):
-    def __init__(self, robots, adapter_cfg, use_sim_time=True):
+    def __init__(self, robots, adapter_cfg, use_sim_time=True, docks=None):
         super().__init__('iw_hub_fleet_robot_api')
         if use_sim_time:
             self.set_parameters([Parameter('use_sim_time', Parameter.Type.BOOL, True)])
@@ -60,6 +63,11 @@ class RobotAPI(Node):
                                      lambda msg, n=name: self._on_pose(n, msg), amcl_qos)
             self.nav_clients[name] = ActionClient(self, NavigateToPose, f'/{name}/navigate_to_pose')
             self.lift_pubs[name] = self.create_publisher(Float64, f'/iwhub_lift_{st.id}', 10)
+        self.docks = dict(docks or {})                 # name -> (x, y)
+        self.belt_running = {d: True for d in self.docks}
+        for dock in self.docks:
+            self.create_subscription(Bool, f'/belts/{dock}/running',
+                                     lambda msg, d=dock: self._on_belt(d, msg), amcl_qos)
         self._last_battery_t = None
         self.create_timer(1.0, self._battery_tick)
         self._executor = SingleThreadedExecutor()
@@ -92,6 +100,25 @@ class RobotAPI(Node):
                 rate = float(bat.get('charge_per_second', 0.0)) if on_charger else \
                     -float(bat.get('drain_per_second', 0.0))
                 st.soc = min(1.0, max(0.0, st.soc + rate * dt))
+
+    def _on_belt(self, dock, msg):
+        with self._lock:
+            changed = self.belt_running.get(dock, True) != bool(msg.data)
+            self.belt_running[dock] = bool(msg.data)
+        if changed:
+            self.get_logger().info(f'belt at {dock} {"running" if msg.data else "STOPPED"}')
+
+    def stopped_belt_near(self, name):
+        """The dock within dock_radius of the robot whose belt is stopped, or None."""
+        radius = float(self.cfg.get('dock_radius', 1.5))
+        with self._lock:
+            pose = self.robots[name].pose
+            if pose is None:
+                return None
+            for dock, (x, y) in self.docks.items():
+                if not self.belt_running.get(dock, True) and math.hypot(pose[0] - x, pose[1] - y) <= radius:
+                    return dock
+        return None
 
     def data(self, name):
         """(pose [x, y, yaw], battery soc, covariance) or None until AMCL has published a pose."""

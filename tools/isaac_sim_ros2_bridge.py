@@ -19,12 +19,22 @@ wrapper layer that deactivates the rest, so they are never loaded. The scene fil
 high above it (or a fixed overview camera, --record-overview), side by side, one frame per 1/--record-fps of simulation time (so the video plays at simulation
 speed, however slowly Isaac Sim runs). Recording stops when --record-stop-file appears or after --record-max-seconds
 of simulation time, and Isaac Sim then exits (tools/record_lane_drive.sh drives a robot along the lanes meanwhile).
+
+--scenario FILE (ROS-ready scenes; task T14, src/amr_fleet_tasks/scenarios/*.yaml) runs a problem scenario's world
+events while the simulation plays: an obstacle appears on a lane, an avatar walks into a robot's path, a robot breaks
+down (its drive stops; sensors keep running). Each fires when a robot reaches a spot (poses read from the stage) or at
+a time, and can be undone after a while. --avatars keeps only the named avatars of /World/Avatars. Events, and the
+closest any robot came to an obstacle, avatar or other robot, go to stdout and --scenario-log (JSON lines). The
+fleet-side events (belt stopped) and the scenario's bag runs are run by `ros2 run amr_fleet_tasks scenario_runner`;
+tools/run_scenario.sh starts everything.
 """
 
 import argparse
+import json
 import math
 import os
 import re
+import sys
 from pathlib import Path
 
 import yaml
@@ -126,9 +136,10 @@ def parse_ids(text):
     return sorted(set(ids))
 
 
-def wrapper_layer(scene_path, keep_ids, no_avatars):
+def wrapper_layer(scene_path, keep_ids, no_avatars, keep_avatars=None):
     """Write a temporary .usda that sub-layers the scene and deactivates the robots not in keep_ids (None = keep all)
-    and, with no_avatars, /World/Avatars; return its path and the list of robots it keeps."""
+    and, with no_avatars, /World/Avatars, or with keep_avatars (a list of names) every other avatar; return its path
+    and the list of robots it keeps."""
     import tempfile
 
     from pxr import Sdf, Usd
@@ -168,13 +179,304 @@ def wrapper_layer(scene_path, keep_ids, no_avatars):
         for node in (f"ReadJointState_{name}", f"PublishJointState_{name}"):
             if bridge.IsValid() and bridge.GetChild(node).IsValid():
                 Sdf.CreatePrimInLayer(layer, f"{ROS_READY_GRAPH}/{node}").SetInfo("active", False)
-    if no_avatars and probe.GetPrimAtPath("/World/Avatars").IsValid():
+    avatars = probe.GetPrimAtPath("/World/Avatars")
+    if keep_avatars is not None and avatars.IsValid():
+        names = [p.GetName() for p in avatars.GetChildren()]
+        unknown = [a for a in keep_avatars if a not in names]
+        if unknown:
+            raise RuntimeError(f"--avatars: {unknown} not in /World/Avatars (it has {names})")
+        for name in names:
+            if name not in keep_avatars:
+                Sdf.CreatePrimInLayer(layer, f"/World/Avatars/{name}").SetInfo("active", False)
+    elif no_avatars and avatars.IsValid():
         Sdf.CreatePrimInLayer(layer, "/World/Avatars").SetInfo("active", False)
     layer.Save()
     return Path(path), [present[i] for i in keep]
 
 
-def record(stage, args, simulation_app):
+def chassis_xy(stage, physx, path):
+    """World (x, y) of a robot's chassis: from PhysX (live), else from USD."""
+    from pxr import UsdGeom
+
+    if physx is not None:
+        try:
+            tf = physx.get_rigidbody_transformation(path)
+            if tf and tf.get("ret_val"):
+                return float(tf["position"][0]), float(tf["position"][1])
+        except Exception:  # noqa: BLE001
+            pass
+    m = UsdGeom.Xformable(stage.GetPrimAtPath(path)).ComputeLocalToWorldTransform(0)
+    return m[3][0], m[3][1]
+
+
+class FollowCamera:
+    """--record-robot 0: cameras that follow the robot at work, not one fixed robot (RMF picks the robots).
+
+    Follows the first robot to leave its bay; switches to another robot only once the current one has stood still
+    for 30 s while the other is moving. Heading = direction of travel (the robots never reverse), smoothed."""
+
+    def __init__(self, stage, chassis):
+        try:
+            import omni.physx
+            self.physx = omni.physx.get_physx_interface()
+        except Exception:  # noqa: BLE001
+            self.physx = None
+        self.stage, self.chassis = stage, chassis            # name -> chassis prim path
+        self.home, self.last, self.yaw, self.moved_at = {}, {}, {}, {}
+        self.target = sorted(chassis)[0]
+        self.locked = False
+        self.ops = []                                         # (transform op, eye offset, target offset)
+
+    def add(self, op, eye, target):
+        self.ops.append((op, eye, target))
+
+    def update(self, t):
+        from pxr import Gf
+
+        for name, path in self.chassis.items():
+            xy = chassis_xy(self.stage, self.physx, path)
+            self.home.setdefault(name, xy)
+            self.moved_at.setdefault(name, -1e9)
+            prev = self.last.get(name)
+            if prev is not None and math.dist(xy, prev) > 0.05:
+                heading = math.atan2(xy[1] - prev[1], xy[0] - prev[0])
+                old = self.yaw.get(name, heading)
+                d = math.atan2(math.sin(heading - old), math.cos(heading - old))
+                self.yaw[name] = old + 0.15 * d                 # smooth the camera's turn
+                self.moved_at[name] = t
+                self.last[name] = xy
+            elif prev is None:
+                self.last[name] = xy
+        if not self.locked:
+            away = [n for n in sorted(self.chassis) if math.dist(self.last[n], self.home[n]) > 1.0]
+            if away:
+                self.target, self.locked = away[0], True
+        elif t - self.moved_at[self.target] > 30.0:
+            moving = [n for n in sorted(self.chassis) if n != self.target and t - self.moved_at[n] < 1.0]
+            if moving:
+                self.target = moving[0]
+        x, y = self.last[self.target]
+        yaw = self.yaw.get(self.target, math.pi / 2)          # robots start facing north
+        c, s = math.cos(yaw), math.sin(yaw)
+        for op, (ex, ey, ez), (tx, ty, tz) in self.ops:
+            eye = Gf.Vec3d(x + c * ex - s * ey, y + s * ex + c * ey, ez)
+            look = Gf.Vec3d(x + c * tx - s * ty, y + s * tx + c * ty, tz)
+            op.Set(Gf.Matrix4d().SetLookAt(eye, look, Gf.Vec3d(0, 0, 1)).GetInverse())
+
+
+class StageScenario:
+    """World events of a problem scenario (obstacle, walk, breakdown), driven from the main loop: update(t)."""
+
+    POSE_PERIOD = 0.1   # s of simulation time between pose checks
+
+    def __init__(self, stage, path, log_path):
+        sys.path.insert(0, str(WORKSPACE_ROOT / "src" / "amr_fleet_tasks"))
+        from amr_fleet_tasks import scenarios        # plain Python, shared with scenario_runner
+
+        self.stage, self.scenarios = stage, scenarios
+        self.sc = scenarios.load(path)
+        self.clock = scenarios.EventClock(self.sc["events"], scenarios.SIM_EVENTS)
+        self.log_file = open(log_path, "a", encoding="utf-8") if log_path else None
+        self.chassis = {}
+        for prim in stage.GetPrimAtPath("/World/AMRs").GetChildren():
+            if prim.IsActive() and stage.GetPrimAtPath(f"{prim.GetPath()}/iw_hub/chassis").IsValid():
+                self.chassis[prim.GetName()] = f"{prim.GetPath()}/iw_hub/chassis"
+        self.walks, self.obstacles, self.broken = {}, {}, {}
+        self.home = {}                 # first pose of each robot (its bay): pairs both at home are not counted
+        self.closest = {}              # key -> [distance, t, robot, x, y]
+        self.last_t, self.last_pose_t, self.poses = None, -1.0, {}
+        try:
+            import omni.physx
+            self.physx = omni.physx.get_physx_interface()
+        except Exception:  # noqa: BLE001
+            self.physx = None
+        self.log("scenario", detail=f"{self.sc['name']}: {len(self.clock.events)} world events, robots "
+                 f"{', '.join(sorted(self.chassis))}")
+
+    def log(self, action, t=None, **fields):
+        rec = {"t": None if t is None else round(t, 2), "action": action, **fields}
+        print("scenario: " + " ".join(f"{k}={v}" for k, v in rec.items() if v is not None), flush=True)
+        if self.log_file:
+            self.log_file.write(json.dumps(rec) + "\n")
+            self.log_file.flush()
+
+    # ------------------------------------------------------------------ poses
+    def robot_poses(self):
+        return {name: chassis_xy(self.stage, self.physx, path) for name, path in self.chassis.items()}
+
+    def note_closest(self, key, d, t, robot, xy):
+        best = self.closest.get(key)
+        if best is None or d < best[0]:
+            self.closest[key] = [d, t, robot, xy[0], xy[1]]
+
+    # ------------------------------------------------------------------ main loop
+    def update(self, t):
+        dt = 0.0 if self.last_t is None else max(0.0, t - self.last_t)
+        self.last_t = t
+        self.step_walks(t, dt)
+        if t - self.last_pose_t < self.POSE_PERIOD:
+            return
+        self.last_pose_t = t
+        self.poses = self.robot_poses()
+        for name, xy in self.poses.items():
+            self.home.setdefault(name, xy)
+        for action, ev, who in self.clock.update(t, self.poses):
+            try:
+                getattr(self, f"{action}_{ev['do']}")(t, ev, who)
+            except Exception as e:  # noqa: BLE001  a broken event must not stop the simulation
+                self.log("error", t, event=ev["name"], detail=f"{action} {ev['do']} failed: {e}")
+        self.measure(t)
+
+    def measure(self, t):
+        """Closest approach (robot centre) to each active obstacle / walking avatar, and between robots."""
+        for name, (x, y, hx, hy, yaw) in self.obstacles.items():
+            c, s = math.cos(-yaw), math.sin(-yaw)
+            for robot, (px, py) in self.poses.items():
+                lx, ly = c * (px - x) - s * (py - y), s * (px - x) + c * (py - y)
+                d = math.hypot(max(abs(lx) - hx, 0.0), max(abs(ly) - hy, 0.0))
+                self.note_closest(f"{name}: robot centre to obstacle edge", d, t, robot, (px, py))
+        for name, w in self.walks.items():
+            for robot, (px, py) in self.poses.items():
+                d = math.hypot(px - w["pos"][0], py - w["pos"][1])
+                self.note_closest(f"{name}: robot centre to avatar", d, t, robot, (px, py))
+        names = sorted(self.poses)
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                at_home = [math.dist(self.poses[r], self.home[r]) < 1.0 for r in (a, b)]
+                if all(at_home):
+                    continue
+                d = math.dist(self.poses[a], self.poses[b])
+                self.note_closest(f"robots {a} - {b} (centres, not both in their bays)", d, t, f"{a},{b}",
+                                  self.poses[a])
+
+    # ------------------------------------------------------------------ obstacle
+    def start_obstacle(self, t, ev, who):
+        from pxr import Gf, UsdGeom, UsdPhysics
+
+        x, y = (float(v) for v in ev["at"])
+        lx, ly, lz = (float(v) for v in ev["size"])
+        yaw = float(ev.get("yaw", 0.0))
+        path = f"/World/Scenario/{ev['name']}"
+        cube = UsdGeom.Cube.Define(self.stage, path)
+        cube.CreateSizeAttr(1.0)
+        xf = UsdGeom.Xformable(cube)
+        xf.AddTranslateOp().Set(Gf.Vec3d(x, y, lz / 2.0))
+        xf.AddRotateZOp().Set(yaw)
+        xf.AddScaleOp().Set(Gf.Vec3f(lx, ly, lz))
+        cube.CreateDisplayColorAttr([Gf.Vec3f(*ev.get("color", [0.85, 0.45, 0.1]))])
+        UsdPhysics.CollisionAPI.Apply(cube.GetPrim())
+        self.obstacles[ev["name"]] = (x, y, lx / 2.0, ly / 2.0, math.radians(yaw))
+        self.log("start", t, event=ev["name"], do="obstacle", robot=who, at=[x, y], size=[lx, ly, lz],
+                 detail=self.scenarios.describe(ev))
+
+    def end_obstacle(self, t, ev, who):
+        self.stage.RemovePrim(f"/World/Scenario/{ev['name']}")
+        self.obstacles.pop(ev["name"], None)
+        self.log("end", t, event=ev["name"], do="obstacle", detail="obstacle removed")
+
+    # ------------------------------------------------------------------ walk
+    def start_walk(self, t, ev, who):
+        from pxr import Gf, UsdGeom
+
+        prim = self.stage.GetPrimAtPath(ev["prim"])
+        if not prim.IsValid() or not prim.IsActive():
+            self.log("error", t, event=ev["name"], detail=f"{ev['prim']} is not in the stage (see --avatars)")
+            return
+        xf = UsdGeom.Xformable(prim)
+        ops = {op.GetOpName(): op for op in xf.GetOrderedXformOps()}
+        translate = ops.get("xformOp:translate") or xf.AddTranslateOp()
+        rotate = ops.get("xformOp:rotateZ")
+        start = translate.Get() or Gf.Vec3d(0, 0, 0)
+        points = [(float(p[0]), float(p[1]), float(p[2]) if len(p) > 2 else 0.0) for p in ev["path"]]
+        self.walks[ev["name"]] = {"ev": ev, "translate": translate, "rotate": rotate, "z": start[2],
+                                  "pos": [start[0], start[1]], "points": points, "i": 0, "wait_until": None,
+                                  "speed": float(ev.get("speed", 1.0)), "yaw_offset": float(ev.get("yaw_offset", -90.0))}
+        self.log("start", t, event=ev["name"], do="walk", robot=who, at=[round(start[0], 2), round(start[1], 2)],
+                 detail=self.scenarios.describe(ev))
+
+    def step_walks(self, t, dt):
+        from pxr import Gf
+
+        for name in list(self.walks):
+            w = self.walks[name]
+            if w["i"] >= len(w["points"]):
+                continue
+            if w["wait_until"] is not None:
+                if t < w["wait_until"]:
+                    continue
+                w["wait_until"] = None
+                w["i"] += 1
+                continue
+            tx, ty, wait = w["points"][w["i"]]
+            dx, dy = tx - w["pos"][0], ty - w["pos"][1]
+            dist = math.hypot(dx, dy)
+            step = w["speed"] * dt
+            if w["rotate"] is not None and dist > 1e-3:
+                w["rotate"].Set(math.degrees(math.atan2(dy, dx)) + w["yaw_offset"])
+            if dist <= step:
+                w["pos"] = [tx, ty]
+                self.log("arrive", t, event=name, do="walk", at=[tx, ty],
+                         detail=f"waits {wait:g} s" if wait > 0 else "")
+                if wait > 0:
+                    w["wait_until"] = t + wait
+                else:
+                    w["i"] += 1
+            else:
+                w["pos"] = [w["pos"][0] + dx / dist * step, w["pos"][1] + dy / dist * step]
+            w["translate"].Set(Gf.Vec3d(w["pos"][0], w["pos"][1], w["z"]))
+
+    def end_walk(self, t, ev, who):
+        self.log("end", t, event=ev["name"], do="walk")
+
+    # ------------------------------------------------------------------ breakdown
+    # the robot's differential_drive graph: Twist subscriber -> BreakVector3 nodes -> these controller inputs
+    DRIVE_LINKS = (("break_3_vector_01.outputs:x", "differential_controller_01.inputs:linearVelocity"),
+                   ("break_3_vector.outputs:z", "differential_controller_01.inputs:angularVelocity"))
+
+    def _drive(self, robot):
+        return f"/World/AMRs/{robot}/iw_hub/differential_drive"
+
+    def start_breakdown(self, t, ev, who):
+        import omni.graph.core as og
+
+        robot = who if ev.get("robot", "trigger") == "trigger" else ev["robot"]
+        if robot not in self.chassis:
+            self.log("error", t, event=ev["name"], detail=f"breakdown: no robot {robot!r} in the stage")
+            return
+        g = self._drive(robot)
+        for src, dst in self.DRIVE_LINKS:     # cut the Twist from the controller, command 0 (it ramps down)
+            og.Controller.disconnect(f"{g}/{src}", f"{g}/{dst}")
+            og.Controller.set(og.Controller.attribute(f"{g}/{dst}"), 0.0)
+        self.broken[ev["name"]] = robot
+        self.log("start", t, event=ev["name"], do="breakdown", robot=robot,
+                 at=[round(v, 2) for v in self.poses.get(robot, (0, 0))],
+                 detail=f"{robot} breaks down: drive stopped, ignores /cmd_vel")
+
+    def end_breakdown(self, t, ev, who):
+        import omni.graph.core as og
+
+        robot = self.broken.pop(ev["name"], None)
+        if robot is None:
+            return
+        g = self._drive(robot)
+        for src, dst in self.DRIVE_LINKS:
+            og.Controller.connect(f"{g}/{src}", f"{g}/{dst}")
+        self.log("end", t, event=ev["name"], do="breakdown", robot=robot,
+                 at=[round(v, 2) for v in self.poses.get(robot, (0, 0))], detail=f"{robot} repaired")
+
+    # ------------------------------------------------------------------ end of run
+    def finish(self):
+        for key, (d, t, robot, x, y) in sorted(self.closest.items()):
+            self.log("closest", t, what=key, metres=round(d, 2), robot=robot, at=[round(x, 2), round(y, 2)])
+        left = self.clock.pending()
+        self.log("finish", self.last_t, detail=f"events not finished: {', '.join(left)}" if left else
+                 "all world events finished")
+        if self.log_file:
+            self.log_file.close()
+            self.log_file = None
+
+
+def record(stage, args, simulation_app, on_update=None):
     """Play and record the chase and overview views into args.record until the stop file or the time limit."""
     import shutil
     import subprocess
@@ -186,9 +488,19 @@ def record(stage, args, simulation_app):
 
     if shutil.which("ffmpeg") is None:
         raise RuntimeError("--record needs ffmpeg (sudo apt install ffmpeg)")
-    chassis = f"/World/AMRs/iw_hub_{args.record_robot}/iw_hub/chassis"
-    if not stage.GetPrimAtPath(chassis).IsValid():
-        raise RuntimeError(f"--record-robot {args.record_robot}: {chassis} is not in the stage (see --robots)")
+    follow = None
+    if args.record_robot == 0:            # follow whichever robot is at work
+        chassis_paths = {p.GetName(): f"{p.GetPath()}/iw_hub/chassis"
+                         for p in stage.GetPrimAtPath("/World/AMRs").GetChildren()
+                         if p.IsActive() and stage.GetPrimAtPath(f"{p.GetPath()}/iw_hub/chassis").IsValid()}
+        if not chassis_paths:
+            raise RuntimeError("--record-robot 0: no robots under /World/AMRs")
+        follow = FollowCamera(stage, chassis_paths)
+        chassis = None
+    else:
+        chassis = f"/World/AMRs/iw_hub_{args.record_robot}/iw_hub/chassis"
+        if not stage.GetPrimAtPath(chassis).IsValid():
+            raise RuntimeError(f"--record-robot {args.record_robot}: {chassis} is not in the stage (see --robots)")
     w, h = (int(v) for v in args.record_size.lower().split("x"))
 
     def camera(path, eye, target, focal_length):
@@ -196,17 +508,25 @@ def record(stage, args, simulation_app):
         cam.CreateFocalLengthAttr(focal_length)
         cam.CreateClippingRangeAttr(Gf.Vec2f(0.05, 2000.0))
         look = Gf.Matrix4d().SetLookAt(Gf.Vec3d(*eye), Gf.Vec3d(*target), Gf.Vec3d(0, 0, 1))
-        UsdGeom.Xformable(cam).AddTransformOp().Set(look.GetInverse())      # USD cameras look down -Z
+        op = UsdGeom.Xformable(cam).AddTransformOp()
+        op.Set(look.GetInverse())      # USD cameras look down -Z
+        return path, op
+
+    def robot_camera(name, eye, target, focal_length):
+        """Riding on the chassis (x forward, z up), or following the robot at work (--record-robot 0)."""
+        if follow is None:
+            return camera(f"{chassis}/{name}", eye, target, focal_length)[0]
+        path, op = camera(f"/World/{name}", eye, target, focal_length)
+        follow.add(op, eye, target)
         return path
 
-    # cameras riding on the chassis (x forward, z up): 6 m behind and 3 m up, looking just ahead of the robot; and
-    # 18 m up, looking down at it (forward = up in the image)
-    cameras = [camera(f"{chassis}/record_chase_camera", (-6.0, 0.0, 3.0), (3.0, 0.0, 0.3), 16.0)]
+    # 6 m behind and 3 m up, looking just ahead of the robot; and 18 m up, looking down at it (forward = up)
+    cameras = [robot_camera("record_chase_camera", (-6.0, 0.0, 3.0), (3.0, 0.0, 0.3), 16.0)]
     if args.record_overview == "above":
-        cameras.append(camera(f"{chassis}/record_above_camera", (-3.0, 0.0, 18.0), (1.5, 0.0, 0.0), 18.0))
+        cameras.append(robot_camera("record_above_camera", (-3.0, 0.0, 18.0), (1.5, 0.0, 0.0), 18.0))
     else:
         view = [float(v) for v in args.record_overview.split(",")]
-        cameras.append(camera("/World/record_overview_camera", view[:3], view[3:], 18.0))
+        cameras.append(camera("/World/record_overview_camera", view[:3], view[3:], 18.0)[0])
     annotators = []
     for path in cameras:
         product = rep.create.render_product(path, (w, h))
@@ -226,13 +546,22 @@ def record(stage, args, simulation_app):
     timeline = omni.timeline.get_timeline_interface()
     timeline.play()
     t0, frames, next_t, reason = None, 0, 0.0, "time limit"
-    print(f"recording {out} (chase camera on iw_hub_{args.record_robot} + {args.record_overview} view, {args.record_fps:g} fps of "
+    who = "the robot at work" if follow is not None else f"iw_hub_{args.record_robot}"
+    print(f"recording {out} (chase camera on {who} + {args.record_overview} view, {args.record_fps:g} fps of "
           "simulation time)", flush=True)
     try:
         while simulation_app.is_running():
             simulation_app.update()
             t = timeline.get_current_time()
             t0 = t if t0 is None else t0
+            if on_update is not None:
+                on_update(t)
+            if follow is not None:
+                try:
+                    follow.update(t)
+                except Exception as e:  # noqa: BLE001  keep recording with the cameras where they are
+                    print(f"follow camera stopped: {e}", flush=True)
+                    follow = None
             if t - t0 + 1e-9 >= next_t:
                 images = [a.get_data() for a in annotators]
                 if all(getattr(im, "size", 0) for im in images):
@@ -300,9 +629,22 @@ def parse_args():
         action="store_true",
         help="ROS-ready scenes only: leave out /World/Avatars (passengers and staff), which load slowly",
     )
+    parser.add_argument(
+        "--avatars",
+        default=None,
+        help="ROS-ready scenes only: keep only these avatars of /World/Avatars (comma-separated names, e.g. "
+        "ramp_crew_1a); the others are left out",
+    )
+    scen = parser.add_argument_group("problem scenarios (ROS-ready scenes, task T14)")
+    scen.add_argument("--scenario", default=None, metavar="FILE.yaml",
+                      help="run this scenario's world events (src/amr_fleet_tasks/scenarios/*.yaml)")
+    scen.add_argument("--scenario-log", default=None, metavar="FILE.jsonl",
+                      help="append the scenario's events and closest approaches here (JSON lines)")
     rec = parser.add_argument_group("recording (ROS-ready scenes)")
     rec.add_argument("--record", default=None, metavar="OUT.mp4", help="record a video of the run (needs ffmpeg)")
-    rec.add_argument("--record-robot", type=int, default=1, help="robot id the chase camera follows (default 1)")
+    rec.add_argument("--record-robot", type=int, default=1,
+                     help="robot id the chase camera follows (default 1); 0 = follow the robot at work (the first to "
+                     "leave its bay, then whichever is moving)")
     rec.add_argument("--record-size", default="960x540", help="size of each of the two views (default 960x540)")
     rec.add_argument("--record-fps", type=float, default=30.0, help="frames per second of simulation time")
     rec.add_argument("--record-overview", default="above", metavar="above|EX,EY,EZ,TX,TY,TZ",
@@ -327,6 +669,7 @@ def main():
     import omni.graph.core as og
     import usdrt.Sdf
 
+    scenario = None
     try:
         app_utils.enable_extension("isaacsim.ros2.bridge")
         app_utils.enable_extension("isaacsim.sensors.physics.nodes")
@@ -336,11 +679,14 @@ def main():
         simulation_app.update()
 
         open_path = scene_path
-        if args.robots is not None or args.no_avatars:
+        keep_avatars = [a.strip() for a in args.avatars.split(",") if a.strip()] if args.avatars else None
+        if args.robots is not None or args.no_avatars or keep_avatars is not None:
             keep = parse_ids(args.robots) if args.robots is not None else None
-            open_path, kept = wrapper_layer(scene_path, keep, args.no_avatars)
+            open_path, kept = wrapper_layer(scene_path, keep, args.no_avatars, keep_avatars)
+            avatars_note = (f", avatars {', '.join(keep_avatars)} only" if keep_avatars is not None else
+                            ", without avatars" if args.no_avatars else "")
             print(f"opening {scene_path.name} with {len(kept)} robots ({', '.join(kept)})"
-                  f"{', without avatars' if args.no_avatars else ''} via {open_path}", flush=True)
+                  f"{avatars_note} via {open_path}", flush=True)
         omni.usd.get_context().open_stage(str(open_path))
         while stage_utils.is_stage_loading():
             simulation_app.update()
@@ -364,12 +710,19 @@ def main():
                       flush=True)
             print(f"Isaac Sim ROS 2 bridge ready: {len(robots)} robots; {ROS_READY_GRAPH} publishes /clock and "
                   "/<robot>/joint_states; each robot's graphs publish its LiDARs, odometry and /tf.", flush=True)
+            if args.scenario:
+                scenario = StageScenario(stage, args.scenario, args.scenario_log)
+            on_update = scenario.update if scenario is not None else None
             if args.record:
-                record(stage, args, simulation_app)
+                record(stage, args, simulation_app, on_update)
                 return
+            import omni.timeline
+            timeline = omni.timeline.get_timeline_interface()
             app_utils.play()
             while simulation_app.is_running():
                 simulation_app.update()
+                if on_update is not None:
+                    on_update(timeline.get_current_time())
             return
 
         robot = stage.GetPrimAtPath(args.robot_prim)
@@ -474,6 +827,8 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        if scenario is not None:
+            scenario.finish()
         app_utils.stop()
         simulation_app.close()
 

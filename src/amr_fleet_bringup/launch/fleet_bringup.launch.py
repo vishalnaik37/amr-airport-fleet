@@ -4,6 +4,7 @@ Start Isaac Sim first, then:
   ros2 launch amr_fleet_bringup fleet_bringup.launch.py robots:=iw_hub_1     # robots present in the scene
   ros2 launch amr_fleet_bringup fleet_bringup.launch.py                      # all 40 in robots.yaml
   ros2 launch amr_fleet_bringup fleet_bringup.launch.py rviz:=false map:=/path/to/map.yaml
+  ros2 launch amr_fleet_bringup fleet_bringup.launch.py server_uri:=ws://localhost:7878   # state to fleet_monitor
 
 Then send work:
   ros2 run amr_fleet_tasks dispatch_bag_run --type departure --stand B2
@@ -29,15 +30,22 @@ def generate_launch_description():
         DeclareLaunchArgument('map', default_value=os.path.join(nav, 'maps', 'airport.yaml')),
         DeclareLaunchArgument('keepout_mask', default_value=os.path.join(nav, 'maps', 'keepout_mask.yaml')),
         DeclareLaunchArgument('rviz', default_value='true'),
+        DeclareLaunchArgument('keepout', default_value='auto',
+                              description="aircraft keep-out filter: 'auto' (if the mask file exists), 'true', 'false'"),
+        DeclareLaunchArgument('server_uri', default_value='',
+                              description='websocket the adapter and dispatcher stream task and fleet state to, e.g. '
+                                          'ws://localhost:7878 (ros2 run amr_fleet_tasks fleet_monitor); empty = off'),
         DeclareLaunchArgument('navigation', default_value='true',
                               description='start the mergers and Nav2 (false: only RMF + adapter)'),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(nav, 'launch', 'fleet.launch.py')),
                                  launch_arguments={'robots': L('robots'), 'map': L('map'), 'rviz': L('rviz'),
-                                                   'keepout_mask': L('keepout_mask')}.items(),
+                                                   'keepout_mask': L('keepout_mask'),
+                                                   'keepout': L('keepout')}.items(),
                                  condition=IfCondition(L('navigation'))),
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(here, 'launch', 'rmf_core.launch.py'))),
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(here, 'launch', 'rmf_core.launch.py')),
+                                 launch_arguments={'server_uri': L('server_uri')}.items()),
         # start the adapter once the RMF schedule is up (it also retries on its own if discovery is slow)
         TimerAction(period=5.0, actions=[
             Node(package='amr_fleet_adapter', executable='fleet_adapter', name='iw_hub_fleet_adapter',
-                 output='screen', arguments=['--robots', L('robots')])]),
+                 output='screen', arguments=['--robots', L('robots'), '--server_uri', L('server_uri')])]),
     ])

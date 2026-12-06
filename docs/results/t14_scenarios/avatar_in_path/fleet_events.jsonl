@@ -1,0 +1,3 @@
+{"t": 7.03, "action": "scenario", "detail": "avatar_in_path: 1 bag runs, 0 fleet events"}
+{"t": 7.03, "action": "task", "task": "compose.dispatch-0", "detail": "departure bags DEP302 makeup_1 -> C3_load: accepted as task compose.dispatch-0"}
+{"t": 7.93, "action": "finish", "detail": "all bag runs sent and fleet events over"}

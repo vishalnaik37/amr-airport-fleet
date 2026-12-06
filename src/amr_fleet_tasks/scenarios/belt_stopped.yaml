@@ -1,0 +1,19 @@
+# T14 scenario 3: the make-up belt stops just as a robot docks to load.
+title: Belt stopped
+description: >
+  A departure robot docks at makeup_1 (the chute from the baggage hall through the wall hatch) to load bags for B2.
+  As it arrives, the make-up belt stops for 2 minutes, so no bags come down the chute: loading waits until the
+  belt runs again (the adapter pauses the load action and tells Open-RMF it will take longer).
+  Question for T15: does Open-RMF keep the task, how late is it, and does it hold other robots off the dock?
+robots: [1, 2]
+avatars: []
+record_robot: 0                     # follow the robot at work (RMF picks it)
+record_view: [82.0, 18.0, 8.0, 63.0, 32.0, 0.0]    # low camera east of the dock (the dock is under the roof edge)
+tasks:
+  - {type: departure, stand: B2, dock: makeup_1, flight: DEP303}
+events:
+  - name: makeup_belt_stops
+    when: {near: [62.8, 22.2], within: 1.0}        # the robot at makeup_1
+    do: belt
+    dock: makeup_1
+    duration: 120

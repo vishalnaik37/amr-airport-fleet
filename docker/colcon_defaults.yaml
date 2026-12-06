@@ -1,0 +1,5 @@
+# colcon settings inside the container (COLCON_DEFAULTS_FILE in compose.yaml)
+build:
+  # left over in some checkouts from earlier ros2_control experiments, git-ignored and not used by the project;
+  # its dependencies are not in the image
+  packages-ignore: [topic_based_ros2_control]

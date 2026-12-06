@@ -1,0 +1,22 @@
+# T14 scenario 1: a baggage container is left across Lane 1 just ahead of a loaded robot.
+title: Blocked aisle
+description: >
+  A departure robot leaves the loading lane with bags for C3 and turns west onto Lane 1 (y 50, one-way). As it
+  passes x 58 a baggage container (ULD, 2.4 x 2.4 m) appears across Lane 1 at x 45, 13 m ahead, and stays for
+  3 minutes. Lane 1 is the only westbound lane; Lane 2 (y 54) runs the other way.
+  Question for T15: does the robot wait, detour against traffic on Lane 2 or onto the apron, or give up, and what
+  does Open-RMF do with the task?
+robots: [1, 2]
+avatars: []
+record_robot: 0                     # follow the robot at work (RMF picks it)
+record_view: [46.0, 58.0, 35.0, 46.0, 50.0, 0.0]   # fixed camera high above the lanes at x 46, north of the concourse roof
+tasks:
+  - {type: departure, stand: C3, dock: makeup_1, flight: DEP301}
+events:
+  - name: container_on_lane_1
+    when: {near: [58.0, 50.0], within: 2.5}        # a robot westbound on Lane 1, just past the loading lane
+    do: obstacle
+    label: baggage container
+    at: [45.0, 50.0]
+    size: [2.4, 2.4, 1.6]
+    duration: 180

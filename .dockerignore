@@ -1,0 +1,6 @@
+# The image (docker/Dockerfile) only needs the packages' package.xml files (for rosdep) and the entrypoint; the
+# workspace is mounted at run time. Keeps the multi-GB scene files out of the build context.
+*
+!src/**/package.xml
+src/topic_based_ros2_control/**
+!docker/entrypoint.sh

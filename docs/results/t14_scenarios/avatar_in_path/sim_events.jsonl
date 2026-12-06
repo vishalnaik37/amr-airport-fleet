@@ -1,0 +1,7 @@
+{"t": null, "action": "scenario", "detail": "avatar_in_path: 1 world events, robots iw_hub_1, iw_hub_2"}
+{"t": 268.32, "action": "start", "event": "crew_steps_into_lane", "do": "walk", "robot": "iw_hub_2", "at": [26.8, 62.5], "detail": "ramp_crew_1a walks to (30.2, 62.5)"}
+{"t": 269.73, "action": "arrive", "event": "crew_steps_into_lane", "do": "walk", "at": [28.2, 62.5], "detail": "waits 40 s"}
+{"t": 311.77, "action": "arrive", "event": "crew_steps_into_lane", "do": "walk", "at": [30.2, 62.5], "detail": ""}
+{"t": 285.58, "action": "closest", "what": "crew_steps_into_lane: robot centre to avatar", "metres": 0.97, "robot": "iw_hub_2", "at": [29.16, 62.38]}
+{"t": 13.85, "action": "closest", "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)", "metres": 3.03, "robot": "iw_hub_1,iw_hub_2", "at": [57.0, 57.5]}
+{"t": 513.33, "action": "finish", "detail": "all world events finished"}

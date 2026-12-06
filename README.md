@@ -15,6 +15,44 @@ source install/setup.bash
 `-DPython3_EXECUTABLE=/usr/bin/python3` is needed because `~/.local/bin/python3.11` (uv) comes first on `PATH` and
 lacks `catkin_pkg`. The `cbs` alias in `~/.bashrc` already includes it.
 
+## Docker: the ROS 2 side in a container, Isaac Sim on the host
+
+Everything ROS 2 (Nav2, SLAM Toolbox, Open-RMF, the fleet adapter, bag-run tasks, scenarios, RViz) can run in a
+ROS 2 Jazzy container instead of a host install; Isaac Sim stays on the machine (it needs the GPU and its own
+install). Needs Docker with Compose (user in the `docker` group).
+
+```bash
+tools/ros_docker.sh build                  # once: image amr_fleet_ros:jazzy (~6 GB), then colcon builds the workspace in it
+tools/ros_docker.sh colcon build           # after code changes
+tools/ros_docker.sh shell                  # a shell inside, ROS 2 and the workspace sourced
+tools/ros_docker.sh <command...>           # any command inside, e.g.:
+tools/ros_docker.sh ros2 launch amr_fleet_bringup fleet_bringup.launch.py robots:=iw_hub_1,iw_hub_2 rviz:=false
+tools/ros_docker.sh ros2 run amr_fleet_tasks dispatch_bag_run --type departure --stand B2
+tools/run_scenario.sh belt_stopped --docker   # a T14 scenario: Isaac Sim on the host, the ROS 2 side in containers
+```
+
+Isaac Sim on the host is started as before (`tools/run_isaac_bridge.sh`). Without a sourced ROS 2 install it uses the
+Jazzy libraries that come with Isaac Sim (Fast DDS), so the host needs no ROS 2 at all.
+
+How it fits together ([docker/](docker)):
+
+* **Image** ([Dockerfile](docker/Dockerfile)): `ros:jazzy-ros-base` plus every dependency of the packages in `src/`
+  (rosdep reads their `package.xml`), both DDS implementations and RViz. It holds no project code; rebuild it only
+  when a `package.xml` gains a dependency (`tools/ros_docker.sh build`).
+* **Workspace**: mounted from the host at the same path, so paths (maps, scenario files, `docs/results`) are the same
+  inside and out. colcon builds it inside into Docker volumes for `build/`, `install/` and `log/`, apart from the
+  host's own build (`tools/ros_docker.sh clean` deletes them). The container runs as you, so files it writes are yours.
+  Folders outside the workspace are not visible inside; mount more with `AMR_DOCKER_MOUNTS=/dir1:/dir2
+  tools/ros_docker.sh ...` (`run_scenario.sh --docker` does this itself for an `--out` folder elsewhere).
+* **DDS** ([compose.yaml](docker/compose.yaml)): host network and host IPC, so discovery and Fast DDS shared memory
+  reach Isaac Sim; `ROS_DOMAIN_ID` and `RMW_IMPLEMENTATION` (default `rmw_fastrtps_cpp`, as Isaac Sim) are passed
+  through. If topics are listed but no data arrives, try `FASTDDS_BUILTIN_TRANSPORTS=UDPv4 tools/ros_docker.sh ...`
+  (and the same for Isaac Sim).
+* **RViz**: allow the container on your display once per login, `xhost +SI:localuser:$(id -un)`, then e.g.
+  `tools/ros_docker.sh ros2 launch amr_fleet_bringup fleet_bringup.launch.py robots:=iw_hub_1`.
+* `src/topic_based_ros2_control` (git-ignored, left over in some checkouts) is skipped in the container
+  ([colcon_defaults.yaml](docker/colcon_defaults.yaml)).
+
 ## Run: Isaac Sim + ROS 2 + RViz
 
 Use three terminals, each started in `~/AMR_fleet/ros2_ws_1`.
@@ -389,6 +427,28 @@ Install RMF once: `sudo apt install ros-jazzy-rmf-dev`.
 | `amr_fleet_tasks` | Bag-run requests: `dispatch_bag_run` (one-off) and `flight_scheduler` (flight plan) |
 | `amr_fleet_bringup` | `fleet_bringup.launch.py`: mergers + Nav2 + RViz + RMF core + adapter in one command |
 
+### Coordination rules (task T12)
+
+The rules are explicit (no learned policy). The nav graph says where robots may drive and in which direction; Open-RMF
+decides who drives where and when.
+
+| Rule | How it works | Where it is set |
+|---|---|---|
+| Drive only on the painted lanes | RMF plans every route on the nav graph and the adapter sends Nav2 one goal per graph waypoint | `amr_rmf_maps/nav_graphs/0.yaml`, generated from `config/airside_layout.yaml` |
+| One-way loop | Lane 1 runs west (y 50), Lane 2 east (y 54), joined by Connect_West (x −85) and Connect_East (x 105); cross-overs Lane 2 → Lane 1 at x −35, −5 and 61. Forecourt ring: L1 east, L2 west. 46 lanes are one-way; 85 are two-way pairs (Connect_East, dock spurs, parking aisles and spines) | `airside_layout.yaml` (`lane1_heading`, `crossovers_x`, `south`) |
+| Stands: in on one lane, out on the other | Entry lane from Lane 1 across Lane 2 up to `<stand>_load`, link east to `<stand>_exit`, exit lane down to Lane 2 | `airside_layout.yaml` (`stands`) |
+| No reversing | Robots only drive forwards along a lane | `fleet_config.yaml` (`reversible: false`) |
+| Right of way and no deadlocks | RMF's traffic schedule books every robot's planned itinerary; plans that would bring two robots within `vicinity` (1.5 m) of each other's 1.1 m footprint are negotiated before anyone moves (one robot waits at a waypoint or takes another route). A robot more than `max_delay` (45 s) late is re-planned | `fleet_config.yaml` (`profile`, `max_delay`) |
+| Who does which bag run | The RMF dispatcher collects a bid from the fleet for every task (2 s window) and gives it to the robot that can finish it soonest, counting its queue and battery | `rmf_core.launch.py` (`bidding_time_window`) |
+| Recharge at 20 % | The adapter simulates the battery (the Isaac Sim robot has none): drain per metre and per second, charge on the bay. Below 20 % RMF sends the robot to its charger and charges it to 100 % | `fleet_config.yaml` (`recharge_threshold`, `recharge_soc`, `battery_sim`) |
+| One bay per robot; idle robots go home | `park_<id>` is each robot's bay, charger and holding point (40 bays); after a task RMF sends the robot back to it | `robots.yaml` (`bay`), `fleet_config.yaml` (`finishing_request: park`) |
+| Keep-out zones round aircraft | Not active yet: the Nav2 keep-out filter is in place (`make_keepout_mask.py`, `keepout:=true`), the zones are task T24 | `amr_navigation/config/keepout_zones.yaml` |
+
+Seen in the T13 run below: both robots left the north lot by the same spine (x 61), and RMF held iw_hub_1 on the
+lot's cross aisle (8 s on standby) until iw_hub_2 had gone down it. iw_hub_2's run to makeup_1 went east on Lane 2
+to the depot spine (x 67), across to Lane 1 and back west to the loading lane (x 63.5), because Lane 1 is one-way
+westbound.
+
 ### Nav graph
 
 The graph follows the lane markings of `scene/airport_scene_v5.usd`. One-way loop: Lane 1 west (y 50, by the
@@ -452,6 +512,95 @@ request `park`). The Isaac Sim robot has no battery, so the adapter simulates on
 charges on the bay) and RMF sends robots to charge at 20 %.
 
 Monitor: `ros2 topic echo /fleet_states` (robot positions, battery, task) and `/task_api_responses`.
+
+**Record a run.** `fleet_monitor` is a minimal stand-in for the RMF API server: the adapter and the dispatcher stream
+task and fleet state to it over a websocket, and it writes `results.json` and a report `index.html` (every bag run with
+its robot, phases and times, every robot's track on the nav graph, distance, battery, closest approach while working):
+
+```bash
+ros2 run amr_fleet_tasks fleet_monitor --out docs/results/t13_rmf --tasks 2      # start first; stops when 2 runs are done
+ros2 launch amr_fleet_bringup fleet_bringup.launch.py robots:=iw_hub_1,iw_hub_2 rviz:=false keepout:=false \
+  server_uri:=ws://localhost:7878
+ros2 run amr_fleet_tasks fleet_monitor --out docs/results/t13_rmf --rebuild      # redo the report from results.json
+```
+
+### Open-RMF end to end (task T13)
+
+Two robots in their north-lot bays (iw_hub_1, iw_hub_2), one departure and one arrival sent at the same time
+(`tools/run_isaac_bridge.sh --headless --robots 1,2 --no-avatars`, the commands above, then
+`dispatch_bag_run --type departure --stand B2 --dock makeup_1` and `--type arrival --stand C3 --dock reclaim_1`).
+Results in [docs/results/t13_rmf](docs/results/t13_rmf/index.html):
+
+| Bag run | Robot (RMF bid) | Phases | Run |
+|---|---|---|---|
+| Departure DEP101: makeup_1 (point 1) → B2 | iw_hub_2 | to makeup_1 + load 128 s; to B2_load + unload 275 s | 404 s |
+| Arrival ARR202: C3 → reclaim_1 (point 2, via Connect_East) | iw_hub_1 | to C3_load + load 194 s; to reclaim_1 + unload 442 s | 636 s |
+
+Both completed (621 m together, 653 s of simulation, 31 min wall). iw_hub_2 then drove back to its bay; the recording
+stopped as iw_hub_1 set off home from reclaim_1 (the monitor now also waits until every robot has stood still for
+`--still` 30 s). Closest approach while working: 3.3 m, as both left the lot. No Nav2 goal had to be retried. Every leg followed the lanes
+(tracks in the report). `iw_hub_1_arrival_run.mp4` there follows iw_hub_1 (165 s, 4× simulation speed).
+
+The simulated battery fell to 50 % (iw_hub_1, 323 m) and 58 % (iw_hub_2, 299 m) after one bag run:
+`drain_per_metre` 0.0015 empties it in about 670 m, so with the 20 % threshold a robot must charge after roughly
+one and a half bag runs. That is a tuning question for T16 (`battery_sim` in `fleet_config.yaml`).
+
+### Problem scenarios (task T14)
+
+Five tough situations, each one YAML file in
+[src/amr_fleet_tasks/scenarios](src/amr_fleet_tasks/scenarios), run end to end with one command:
+
+```bash
+tools/run_scenario.sh blocked_aisle        # or avatar_in_path, belt_stopped, robot_breakdown, two_robots_meeting
+ros2 run amr_fleet_tasks scenario_runner --list
+```
+
+`run_scenario.sh` starts Isaac Sim headless (the scenario's robots and avatars only, recording), `fleet_monitor`,
+Nav2 + Open-RMF for the robots (relaunched if a bringup aborts or hangs), then `scenario_runner`, which sends the
+scenario's bag runs to Open-RMF (RMF still picks the robots). It stops when the bag runs are done and every robot has
+stood still for 30 s, and writes `docs/results/t14_scenarios/<name>/`: the report (`index.html`, `results.json`) with
+the scenario's events on the map, the event logs, and a 4× video. The chase camera follows the robot at work
+(`--record-robot 0`); the second view is a fixed camera on the scene of the problem (`record_view`). Each process group
+it starts is stopped at the end; it refuses to start while another Isaac Sim bridge or fleet bringup is running.
+
+| Scenario | What happens | Where / when |
+|---|---|---|
+| `blocked_aisle` | A baggage container (2.4 × 2.4 m) appears across Lane 1 for 3 min | Lane 1 at x 45, when a loaded robot heading west passes x 58 (13 m ahead) |
+| `avatar_in_path` | Ramp crew member ramp_crew_1a walks into the stand lane, stands there 40 s, walks on | C3 stand lane at y 62.5, as a robot turns into the lane (8 m ahead) |
+| `belt_stopped` | The make-up belt stops for 2 min: loading waits | makeup_1, as the robot docks |
+| `robot_breakdown` | The first robot to pass x 50 on Lane 1 breaks down (drive dead, sensors on) for 5 min; a second robot comes along later | Lane 1 at x 50; an arrival (C3) and a departure (B2) sent together |
+| `two_robots_meeting` | Two departures from makeup_1 at once: both robots need the one dock at the end of the 25 m two-way loading lane | loading lane x 63.5, y 25..50 |
+
+How the events are made:
+
+* **World events** (obstacle, walk, breakdown) run inside Isaac Sim: `tools/isaac_sim_ros2_bridge.py --scenario FILE`
+  checks each trigger against the robots' poses in the stage (PhysX), every 0.1 s of simulation time. An obstacle is
+  a box with a collider (the LiDARs see it); an avatar is moved along its path (`--avatars` keeps only the avatars a
+  scenario needs); a breakdown cuts the Twist input of the robot's `differential_drive` graph and commands zero, and
+  reconnects it at the repair. The bridge also logs the closest any robot came to the obstacle, the avatar or another
+  robot (ground truth, robot centre).
+* **Fleet events** (belt) run in `scenario_runner`: it publishes `/belts/<dock>/running` (std_msgs/Bool, latched). The
+  fleet adapter pauses a load / unload within `dock_radius` (1.5 m) of a stopped dock and tells Open-RMF the work left;
+  it resumes when the belt runs again.
+* Triggers: `near` + `within` (any robot, or a named one), `at` (s after start) or `after` (another event); `delay`
+  and `duration` (undo after N s). The file format is described in
+  [scenarios.py](src/amr_fleet_tasks/amr_fleet_tasks/scenarios.py).
+
+Each scenario was run once with iw_hub_1 and iw_hub_2 in their bays (Open-RMF gave the first job to iw_hub_2 every
+time). Results, reports and videos in [docs/results/t14_scenarios](docs/results/t14_scenarios); distances are robot
+centre, ground truth from Isaac Sim (the body reaches 0.33 m to each side):
+
+| Scenario | Bag runs | What the fleet did |
+|---|---|---|
+| [blocked_aisle](docs/results/t14_scenarios/blocked_aisle/index.html) | 1/1, 343 s | Did not wait: Nav2 steered round the container, 2.1 m off Lane 1 towards the oncoming Lane 2 (y 52.1), 0.79 m from its edge, at full speed. Open-RMF never knew the lane was blocked. |
+| [avatar_in_path](docs/results/t14_scenarios/avatar_in_path/index.html) | 1/1, 336 s | Did not stop or slow down for the person standing in the stand lane: passed at 0.97 m (about 0.4 m clear), 0.65 m/s. |
+| [belt_stopped](docs/results/t14_scenarios/belt_stopped/index.html) | 1/1, 521 s | Load paused 118 s and resumed; Open-RMF kept the task (the same run took 404 s in T13). |
+| [robot_breakdown](docs/results/t14_scenarios/robot_breakdown/index.html) | 2/2 | iw_hub_2 (arrival) broke down on Lane 1 at x 51.4 (t 51 s). Open-RMF held iw_hub_1 (departure) 6 m behind it for 151 s, until it had been repaired and moved on; no re-route or re-assignment, no alarm. iw_hub_2 then finished its run (903 s; one Nav2 retry while broken), iw_hub_1 its run (587 s). |
+| [two_robots_meeting](docs/results/t14_scenarios/two_robots_meeting/index.html) | 2/2 | No head-on: iw_hub_2 loaded first (404 s run); Open-RMF stopped iw_hub_1 twice at the top of the loading lane, then sent it once round the block (Lane 2, spine x 67) before letting it down to the dock: 695 s to reach makeup_1 and load instead of 128 s. Closest 2.09 m, back at the lot. |
+
+So the Open-RMF rules hold where Open-RMF knows about the problem (the other robot, the busy dock, a stopped robot it
+still tracks), and the fleet takes no notice of what only the LiDARs see: Nav2 drives round a blocked lane or a person
+at full speed and close, off the lanes, and Open-RMF is not told. These are the starting points for T15 / T16.
 
 ## Run: RViz only (no Isaac Sim)
 

@@ -1,0 +1,41 @@
+# ROS 2 Jazzy side of the AMR fleet. Isaac Sim runs on the host; this container shares the host's network and IPC so
+# DDS discovery and Fast DDS shared memory work between them. Use it through tools/ros_docker.sh, which sets AMR_WS
+# (the workspace path) and the host user's ids.
+name: amr_fleet
+
+services:
+  ros:
+    image: amr_fleet_ros:jazzy
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        USER_UID: ${HOST_UID:-1000}
+        USER_GID: ${HOST_GID:-1000}
+    network_mode: host          # same DDS network as Isaac Sim (and the fleet_monitor websocket on port 7878)
+    ipc: host                   # Fast DDS shared-memory transport between host and container
+    init: true                  # forward Ctrl-C / SIGINT to ros2 launch
+    user: root                  # the entrypoint drops to HOST_UID:HOST_GID after preparing the volumes
+    working_dir: ${AMR_WS:?run through tools/ros_docker.sh}
+    environment:
+      AMR_WS: ${AMR_WS}
+      HOST_UID: ${HOST_UID:-1000}
+      HOST_GID: ${HOST_GID:-1000}
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+      RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}
+      ROS_AUTOMATIC_DISCOVERY_RANGE: ${ROS_AUTOMATIC_DISCOVERY_RANGE:-SUBNET}
+      FASTDDS_BUILTIN_TRANSPORTS: ${FASTDDS_BUILTIN_TRANSPORTS:-DEFAULT}
+      DISPLAY: ${DISPLAY:-}
+      QT_X11_NO_MITSHM: "1"
+      COLCON_DEFAULTS_FILE: ${AMR_WS}/docker/colcon_defaults.yaml
+    volumes:
+      - ${AMR_WS}:${AMR_WS}                 # the workspace, at the same path as on the host
+      - ros_build:${AMR_WS}/build           # the container's colcon output, apart from the host's build
+      - ros_install:${AMR_WS}/install
+      - ros_log:${AMR_WS}/log
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw    # RViz on the host display (xhost +SI:localuser:$USER)
+
+volumes:
+  ros_build:
+  ros_install:
+  ros_log:

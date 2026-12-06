@@ -12,6 +12,7 @@ setup(
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + '/config', glob('config/*.yaml')),
+        ('share/' + package_name + '/scenarios', glob('scenarios/*.yaml')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -23,6 +24,8 @@ setup(
         'console_scripts': [
             'dispatch_bag_run = amr_fleet_tasks.dispatch_bag_run:main',
             'flight_scheduler = amr_fleet_tasks.flight_scheduler:main',
+            'fleet_monitor = amr_fleet_tasks.fleet_monitor:main',
+            'scenario_runner = amr_fleet_tasks.scenario_runner:main',
         ],
     },
 )

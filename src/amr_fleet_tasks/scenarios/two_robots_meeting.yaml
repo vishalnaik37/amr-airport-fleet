@@ -1,0 +1,17 @@
+# T14 scenario 5: two robots need the same dock and meet on its two-way lane.
+title: Two robots meeting
+description: >
+  Two departure runs from makeup_1 are sent together (to B2 and to C3), so both robots need the one make-up dock
+  at the end of the 25 m two-way loading lane (x 63.5, y 25..50). One robot loads while the other has to wait; the
+  first then comes back up the loading lane as the second goes down it. The LiDARs do not see other robots (T26),
+  so only the Open-RMF traffic schedule keeps them apart.
+  Question for T15: does Open-RMF hold the second robot clear of the lane until the first is out, or do they meet
+  head-on (deadlock, or too close)?
+robots: [1, 2]
+avatars: []
+record_robot: 0                     # follow the robot at work (RMF picks it)
+record_view: [85.0, 30.0, 14.0, 63.5, 40.0, 0.0]
+tasks:
+  - {type: departure, stand: B2, dock: makeup_1, flight: DEP305}
+  - {type: departure, stand: C3, dock: makeup_1, flight: DEP306}
+events: []

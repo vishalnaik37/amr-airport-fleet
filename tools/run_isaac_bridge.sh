@@ -29,4 +29,17 @@ if [[ -z "$isaac_python" ]]; then
 fi
 
 echo "Using Isaac Sim: ${isaac_python%/python.sh}"
+
+# ROS 2 for the bridge: a sourced system install if there is one, else the Jazzy libraries that come with Isaac Sim
+# (e.g. a host without ROS 2 whose ROS 2 side runs in Docker, tools/ros_docker.sh). Both use Fast DDS by default.
+if [[ -z "${AMENT_PREFIX_PATH:-}" ]]; then
+    isaac_root="${isaac_python%/python.sh}"
+    for ros_lib in "$isaac_root/exts/isaacsim.ros2.core/jazzy/lib" "$isaac_root/exts/isaacsim.ros2.bridge/jazzy/lib"; do
+        [[ -d "$ros_lib" ]] || continue
+        export ROS_DISTRO=jazzy RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}"
+        export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$ros_lib"
+        echo "ROS 2: no system install sourced; using Isaac Sim's own Jazzy libraries ($RMW_IMPLEMENTATION)"
+        break
+    done
+fi
 exec "$isaac_python" "$bridge" "$@"

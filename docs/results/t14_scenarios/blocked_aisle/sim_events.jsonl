@@ -1,0 +1,6 @@
+{"t": null, "action": "scenario", "detail": "blocked_aisle: 1 world events, robots iw_hub_1, iw_hub_2"}
+{"t": 208.65, "action": "start", "event": "container_on_lane_1", "do": "obstacle", "robot": "iw_hub_2", "at": [45.0, 50.0], "size": [2.4, 2.4, 1.6], "detail": "baggage container 2.4 x 2.4 m at (45, 50) for 180 s"}
+{"t": 388.72, "action": "end", "event": "container_on_lane_1", "do": "obstacle", "detail": "obstacle removed"}
+{"t": 234.95, "action": "closest", "what": "container_on_lane_1: robot centre to obstacle edge", "metres": 0.79, "robot": "iw_hub_2", "at": [46.52, 51.93]}
+{"t": 11.55, "action": "closest", "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)", "metres": 3.02, "robot": "iw_hub_1,iw_hub_2", "at": [57.0, 57.5]}
+{"t": 516.22, "action": "finish", "detail": "all world events finished"}

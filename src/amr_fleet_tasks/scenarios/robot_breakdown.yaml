@@ -1,0 +1,22 @@
+# T14 scenario 4: a robot breaks down on Lane 1 and another robot comes along behind it.
+title: Robot breakdown
+description: >
+  Two bag runs are sent together: an arrival from C3 and a departure to B2. The first robot to pass x 50 on Lane 1
+  breaks down there (its drive stops dead; sensors keep working) and is repaired after 5 minutes. The other robot
+  comes along Lane 1 later on its way to B2 and finds the broken robot in its lane. The LiDARs do not see other
+  robots (T26), so only Open-RMF knows it is there.
+  Question for T15: does Open-RMF notice the robot has stopped, hold or re-route the second robot, and re-assign or
+  resume the broken robot's task after the repair?
+robots: [1, 2]
+avatars: []
+record_robot: 0                     # follow the robot at work (RMF picks it)
+record_view: [46.0, 58.0, 35.0, 46.0, 50.0, 0.0]   # fixed camera high above the lanes at x 46, north of the concourse roof
+tasks:
+  - {type: arrival, stand: C3, dock: reclaim_1, flight: ARR304}
+  - {type: departure, stand: B2, dock: makeup_1, flight: DEP304}
+events:
+  - name: robot_breaks_down_on_lane_1
+    when: {near: [50.0, 50.0], within: 1.5}        # the first robot westbound on Lane 1 at x 50
+    do: breakdown
+    robot: trigger
+    duration: 300
