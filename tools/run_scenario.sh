@@ -6,6 +6,7 @@
 #   tools/run_scenario.sh my_case.yaml --out /tmp/my_case     # any scenario file, other output folder
 #   tools/run_scenario.sh belt_stopped --no-record --timeout 3600
 #   tools/run_scenario.sh belt_stopped --docker                 # ROS 2 side in Docker (tools/ros_docker.sh build first)
+#   tools/run_scenario.sh robot_breakdown --rviz                # also show the fleet in RViz while it runs
 #
 # Output (default docs/results/t14_scenarios/<name>/): index.html and results.json (fleet_monitor, with the scenario's
 # events and ground-truth closest approaches), sim_events.jsonl (Isaac Sim), fleet_events.jsonl (scenario_runner),
@@ -19,17 +20,18 @@
 set -uo pipefail
 
 ws="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-usage() { sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 [[ $# -ge 1 ]] || usage 1
 [[ "$1" == "-h" || "$1" == "--help" ]] && usage 0
 scenario="$1"; shift
-out=""; logs=""; record=1; timeout=4500; docker=0
+out=""; logs=""; record=1; timeout=4500; docker=0; rviz=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --out) out="$2"; shift 2 ;;
     --logs) logs="$2"; shift 2 ;;
     --no-record) record=0; shift ;;
     --docker) docker=1; shift ;;
+    --rviz) rviz=true; shift ;;
     --timeout) timeout="$2"; shift 2 ;;
     -h|--help) usage 0 ;;
     *) echo "unknown option $1" >&2; usage 1 ;;
@@ -158,7 +160,7 @@ wait_nav() {   # 0 = every stack active, 1 = a bringup aborted, died or hung (no
   done
 }
 for try in 1 2 3; do
-  start_ros "$logs/fleet.log" ros2 launch amr_fleet_bringup fleet_bringup.launch.py robots:="$robot_names" rviz:=false \
+  start_ros "$logs/fleet.log" ros2 launch amr_fleet_bringup fleet_bringup.launch.py robots:="$robot_names" rviz:=$rviz \
     keepout:=false map:="$ws/src/amr_navigation/maps/airport.yaml" server_uri:=ws://localhost:7878
   fleet=$LAST
   wait_nav "$logs/fleet.log" $((2 * n_robots + 1)) "$fleet" && break

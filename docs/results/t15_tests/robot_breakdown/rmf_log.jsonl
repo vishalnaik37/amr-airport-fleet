@@ -1,0 +1,17 @@
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 0.0}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 0.0}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 38.3}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 44.7}
+{"kind": "negotiation", "robot": null, "msg": "[rmf_traffic_schedule-30] Require negotiation for: 1 0", "wall_s": null}
+{"kind": "negotiation_resolved", "robot": null, "msg": "Resolved negotiation [0]: 1:1 0:1", "wall_s": 658.5}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 695.2}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 747.2}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 747.2}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 833.2}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 833.2}
+{"kind": "nav_retry", "robot": "iw_hub_2", "msg": "[iw_hub_2] Nav2 goal failed; retrying (2 left)", "wall_s": 908.0}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 918.2}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 918.2}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 1003.2}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 1003.2}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 1089.2}

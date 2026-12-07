@@ -1,0 +1,13 @@
+# T15 baseline: the departure to C3 of blocked_aisle and avatar_in_path, with nothing in the way.
+title: "Baseline: departure to C3"
+description: >
+  One departure run from makeup_1 to C3 with no event, so the run time of the C3 departure in blocked_aisle,
+  avatar_in_path and two_robots_meeting can be compared with an undisturbed run of the same route (the B2 departure and
+  the C3 arrival have theirs from T13).
+robots: [1, 2]
+avatars: []
+record_robot: 0                     # follow the robot at work (RMF picks it)
+record_view: [46.0, 58.0, 35.0, 46.0, 50.0, 0.0]   # Lane 1, as in blocked_aisle
+tasks:
+  - {type: departure, stand: C3, dock: makeup_1, flight: DEP309}
+events: []

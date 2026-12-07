@@ -1,0 +1,111 @@
+# Task T15: the problem-scenario runs checked by scenario_check (ros2 run amr_fleet_tasks scenario_check runs.yaml).
+# Paths are relative to this file. failures: the list of where the fleet rules fail, written from the checks, the
+# Open-RMF / adapter logs (rmf_log.jsonl) and Isaac Sim ground truth (sim_events.jsonl) of these runs.
+title: "T15: where the fleet rules fail"
+baselines: [../t13_rmf, baseline_departure_c3]
+runs:
+  - {scenario: blocked_aisle, label: "run 1 (T14)", dir: ../t14_scenarios/blocked_aisle}
+  - {scenario: blocked_aisle, label: "run 2", dir: blocked_aisle}
+  - {scenario: avatar_in_path, label: "run 1 (T14)", dir: ../t14_scenarios/avatar_in_path}
+  - {scenario: avatar_in_path, label: "run 2", dir: avatar_in_path}
+  - {scenario: belt_stopped, label: "run 1 (T14)", dir: ../t14_scenarios/belt_stopped}
+  - {scenario: belt_stopped, label: "run 2 (Docker)", dir: belt_stopped}
+  - {scenario: belt_stopped_queue, label: "run 1 (new)", dir: belt_stopped_queue}
+  - {scenario: robot_breakdown, label: "run 1 (T14)", dir: ../t14_scenarios/robot_breakdown}
+  - {scenario: robot_breakdown, label: "run 2 (Docker)", dir: robot_breakdown}
+  - {scenario: two_robots_meeting, label: "run 1 (T14)", dir: ../t14_scenarios/two_robots_meeting}
+  - {scenario: two_robots_meeting, label: "run 2", dir: two_robots_meeting}
+  - {scenario: "baseline: T13 run", label: "no event", dir: ../t13_rmf}
+  - {scenario: "baseline: departure to C3", label: "no event", dir: baseline_departure_c3}
+failures:
+  - id: F1
+    title: A second robot is sent into an occupied dock
+    seen: >-
+      belt_stopped_queue: while iw_hub_2's load at makeup_1 was paused by the stopped belt, Open-RMF sent iw_hub_1
+      down the dead-end loading lane into the dock box. Centres 0.87 m apart (Isaac Sim; Open-RMF vicinity 1.5 m, robot
+      1.43 m long, so contact is possible). The LiDARs do not see robots (T26), so nothing stopped it.
+    cause: >-
+      The adapter tells Open-RMF the paused task will take longer, but the traffic schedule still let iw_hub_1 in:
+      Open-RMF only negotiated between the two once iw_hub_1 was already in the dock box (rmf_log.jsonl), so the dock
+      booking probably still ended at the planned time. Nothing reserves the dock for the robot that is on it.
+    t16: >-
+      Keep the dock booked while an action runs over (re-plan / extend the robot's itinerary when an action is
+      paused); queue robots for the dock at a waiting point off the loading lane; robots that see each other (T26).
+  - id: F2
+    title: A task stays stuck for good after Nav2 says "reached"
+    seen: >-
+      belt_stopped_queue: Nav2 reported makeup_1 reached, but the AMCL pose was 0.62 m from it (adapter tolerance
+      0.5 m). The adapter neither finished the step nor re-sent the goal: iw_hub_1 stood 'working' until the 90 min
+      timeout and only 1 of 2 bag runs was done. Open-RMF was not told.
+    cause: >-
+      robot_client_api.navigation_completed() only completes within goal_tolerance after a Nav2 success, and there is
+      no retry or timeout for "succeeded but too far" (retry_if_failed only handles aborted goals).
+    t16: >-
+      On a Nav2 success outside the tolerance, re-send the goal (or use Nav2's own tolerance); a no-progress timeout
+      that raises an Open-RMF issue.
+  - id: F3
+    title: A robot that cannot move stays 'working' in Open-RMF
+    seen: >-
+      robot_breakdown (2 runs): the broken robot showed no error or issue for its 300 s down. Open-RMF held the next
+      robot 6 m behind it for 152 s in both runs, re-planning 5 times with no other way west; that departure was
+      +178 / +183 s late and the broken arrival +266 s. The task was not re-assigned. Same silence in F2.
+    cause: >-
+      The adapter has no stuck / no-progress detection and never reports an error to Open-RMF. Lane 1 is the only
+      westbound lane, so a robot stopped on it blocks every westbound route.
+    t16: >-
+      A no-progress watchdog in the adapter that sets an error and raises an issue so Open-RMF can re-assign; close
+      the lane (Open-RMF lane closure) so others re-route; a second westbound path or a two-way bypass.
+  - id: F4
+    title: Drives round a blocked lane, off the lanes, at full speed
+    seen: >-
+      blocked_aisle (2 runs): Nav2 swerved 1.97 m off Lane 1 towards the oncoming Lane 2 and passed the container
+      0.46 / 0.54 m clear at 0.65 / 0.60 m/s. Open-RMF was never told (no log line); the run was only 3-9 s late.
+    cause: >-
+      Nav2 plans freely in free space: nothing keeps it in the lane (no lane corridor in the costmap, keep-out filter
+      off), the controller does not slow down near obstacles (use_cost_regulated_linear_velocity_scaling false), and
+      the adapter does not report a blocked lane.
+    t16: >-
+      Lane corridors in the costmap (keep-out mask outside the lanes); slow down near obstacles (cost-regulated
+      scaling or a collision-monitor slow zone); stop and report a blocked lane to Open-RMF (lane closure) instead of
+      leaving the lane.
+  - id: F5
+    title: No slow-down near a person
+    seen: >-
+      avatar_in_path (2 runs): passed the person standing in the stand lane 0.39 / 0.40 m clear at 0.58 / 0.60 m/s
+      (proposed limits 0.5 m, 0.3 m/s), then drove the rest of the stand lane about 1 m off its centre line.
+    cause: >-
+      As F4: Nav2 avoids the person as an obstacle at full speed; there is no people-aware speed limit.
+    t16: >-
+      Nav2 collision monitor with slow-down and stop zones round the robot; a speed limit in the stand lanes.
+  - id: F6
+    title: A robot waiting for the dock stands on Lane 1, and the outcome changes from run to run
+    seen: >-
+      two_robots_meeting (2 runs): both times the second robot waited on Lane 1 at x 66.4-66.7, the only westbound
+      lane (57 + 428 s in run 1, 31 s in run 2). Run 1: two failed negotiations, sent round the block, C3 departure
+      +568 s; run 2: one negotiation, +193 s. No head-on meeting, closest 2.09 m.
+    cause: >-
+      The make-up dock is at the end of a dead-end two-way spur with no waiting place off the main lane; how Open-RMF
+      resolves the conflict depends on timing.
+    t16: >-
+      A waiting bay for makeup_1 off Lane 1 (holding point), or a one-way loop in and out of the dock; dock queueing.
+  - id: F7
+    title: Robots leave the lanes in normal driving
+    seen: >-
+      Every run that drives Lane 2 from the north lot (x 61) to the depot spine (x 67), the T13 baseline included:
+      up to 1.7 m north of Lane 2 (Isaac Sim ground truth, the map is clear there); corners cut and doubled back
+      (1.6 m against Lane 1 near x 66); up to 1.1 m off in the north lot.
+    cause: >-
+      Each Nav2 goal is one nav-graph vertex; between vertices Nav2 plans its own free-space path, so the lane line is
+      only met at the vertices. The exact cause of the swing at x 61-67 is still to be found.
+    t16: >-
+      Follow the lanes (Nav2 Route Server on the nav graph, or keep-out corridors); record /plan at x 61-67.
+  - id: F8
+    title: Open-RMF's time estimates are a third short
+    seen: >-
+      All runs: undisturbed runs take 36-46 % longer than Open-RMF estimates (B2 departure 404 s vs 297 s, C3 arrival
+      636 vs 465, C3 departure 334 vs 228), so plans run late and are re-planned (max_delay 45 s).
+    cause: >-
+      The fleet's limits in fleet_config.yaml (0.6 m/s, 0.75 m/s2, turn rates) are more than Nav2 achieves with
+      turns on the spot, corners and slow-downs.
+    t16: >-
+      Calibrate the fleet_config linear / angular limits and action durations from these runs.

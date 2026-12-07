@@ -1,0 +1,6 @@
+# Added by tools/ros_docker.sh when the host has /dev/dri: the GPU's device nodes, so RViz renders with the GPU
+# (Mesa) instead of on the CPU. The entrypoint adds the groups that own them to the container user.
+services:
+  ros:
+    devices:
+      - /dev/dri:/dev/dri

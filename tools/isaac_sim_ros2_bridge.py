@@ -24,7 +24,8 @@ of simulation time, and Isaac Sim then exits (tools/record_lane_drive.sh drives 
 events while the simulation plays: an obstacle appears on a lane, an avatar walks into a robot's path, a robot breaks
 down (its drive stops; sensors keep running). Each fires when a robot reaches a spot (poses read from the stage) or at
 a time, and can be undone after a while. --avatars keeps only the named avatars of /World/Avatars. Events, and the
-closest any robot came to an obstacle, avatar or other robot, go to stdout and --scenario-log (JSON lines). The
+closest any robot came to an obstacle, avatar or other robot, and each robot's ground-truth track (a point every
+0.5 m) go to stdout and --scenario-log (JSON lines). The
 fleet-side events (belt stopped) and the scenario's bag runs are run by `ros2 run amr_fleet_tasks scenario_runner`;
 tools/run_scenario.sh starts everything.
 """
@@ -268,6 +269,7 @@ class StageScenario:
     """World events of a problem scenario (obstacle, walk, breakdown), driven from the main loop: update(t)."""
 
     POSE_PERIOD = 0.1   # s of simulation time between pose checks
+    TRACK_STEP = 0.5    # m between logged ground-truth track points
 
     def __init__(self, stage, path, log_path):
         sys.path.insert(0, str(WORKSPACE_ROOT / "src" / "amr_fleet_tasks"))
@@ -284,6 +286,7 @@ class StageScenario:
         self.walks, self.obstacles, self.broken = {}, {}, {}
         self.home = {}                 # first pose of each robot (its bay): pairs both at home are not counted
         self.closest = {}              # key -> [distance, t, robot, x, y]
+        self.tracks = {}               # robot -> [[t, x, y], ...], a point every TRACK_STEP m (ground truth)
         self.last_t, self.last_pose_t, self.poses = None, -1.0, {}
         try:
             import omni.physx
@@ -320,6 +323,9 @@ class StageScenario:
         self.poses = self.robot_poses()
         for name, xy in self.poses.items():
             self.home.setdefault(name, xy)
+            track = self.tracks.setdefault(name, [])
+            if not track or math.dist(xy, track[-1][1:]) >= self.TRACK_STEP:
+                track.append([round(t, 2), round(xy[0], 2), round(xy[1], 2)])
         for action, ev, who in self.clock.update(t, self.poses):
             try:
                 getattr(self, f"{action}_{ev['do']}")(t, ev, who)
@@ -468,6 +474,8 @@ class StageScenario:
     def finish(self):
         for key, (d, t, robot, x, y) in sorted(self.closest.items()):
             self.log("closest", t, what=key, metres=round(d, 2), robot=robot, at=[round(x, 2), round(y, 2)])
+        for robot, points in sorted(self.tracks.items()):
+            self.log("track", self.last_t, robot=robot, step_m=self.TRACK_STEP, points=points)
         left = self.clock.pending()
         self.log("finish", self.last_t, detail=f"events not finished: {', '.join(left)}" if left else
                  "all world events finished")

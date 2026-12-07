@@ -1,0 +1,3 @@
+{"t": null, "action": "scenario", "detail": "belt_stopped_queue: 0 world events, robots iw_hub_1, iw_hub_2"}
+{"t": 198.05, "action": "closest", "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)", "metres": 0.87, "robot": "iw_hub_1,iw_hub_2", "at": [62.31, 22.2]}
+{"t": 1935.45, "action": "finish", "detail": "all world events finished"}

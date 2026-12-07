@@ -26,6 +26,7 @@ setup(
             'flight_scheduler = amr_fleet_tasks.flight_scheduler:main',
             'fleet_monitor = amr_fleet_tasks.fleet_monitor:main',
             'scenario_runner = amr_fleet_tasks.scenario_runner:main',
+            'scenario_check = amr_fleet_tasks.scenario_check:main',
         ],
     },
 )

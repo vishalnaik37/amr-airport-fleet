@@ -1,0 +1,2 @@
+{"kind": "belt_paused", "robot": "iw_hub_2", "msg": "[iw_hub_2] belt at makeup_1 stopped: \"load\" paused", "wall_s": 0.0}
+{"kind": "belt_resumed", "robot": "iw_hub_2", "msg": "[iw_hub_2] belt at makeup_1 running again after 118 s: \"load\" resumed (20 s left)", "wall_s": 325.8}

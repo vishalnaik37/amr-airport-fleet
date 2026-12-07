@@ -1,0 +1,5 @@
+{"t": null, "action": "scenario", "detail": "robot_breakdown: 1 world events, robots iw_hub_1, iw_hub_2"}
+{"t": 51.07, "action": "start", "event": "robot_breaks_down_on_lane_1", "do": "breakdown", "robot": "iw_hub_2", "at": [51.46, 50.3], "detail": "iw_hub_2 breaks down: drive stopped, ignores /cmd_vel"}
+{"t": 351.15, "action": "end", "event": "robot_breaks_down_on_lane_1", "do": "breakdown", "robot": "iw_hub_2", "at": [51.27, 50.3], "detail": "iw_hub_2 repaired"}
+{"t": 14.25, "action": "closest", "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)", "metres": 2.99, "robot": "iw_hub_1,iw_hub_2", "at": [57.0, 57.5]}
+{"t": 1263.92, "action": "finish", "detail": "all world events finished"}

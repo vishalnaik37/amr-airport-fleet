@@ -12,10 +12,18 @@ if [ "$(id -u)" = 0 ] && [ -n "${HOST_UID:-}" ]; then
     done
     home="$(getent passwd "$HOST_UID" | cut -d: -f6)"
     export HOME="${home:-/tmp}" USER="$(getent passwd "$HOST_UID" | cut -d: -f1)"
-    exec setpriv --reuid="$HOST_UID" --regid="${HOST_GID:-$HOST_UID}" --init-groups "$0" "$@"
+    # the user's groups, plus the groups owning the GPU device nodes if the host passed /dev/dri (OpenGL for RViz)
+    groups="$(id -G "$HOST_UID" 2> /dev/null | tr ' ' ',')"
+    for dev in /dev/dri/card* /dev/dri/renderD*; do
+        [ -e "$dev" ] && groups="${groups:+$groups,}$(stat -c %g "$dev")"
+    done
+    exec setpriv --reuid="$HOST_UID" --regid="${HOST_GID:-$HOST_UID}" --groups="${groups:-${HOST_GID:-$HOST_UID}}" \
+        "$0" "$@"
 fi
 
 export ROS_LOG_DIR="${ROS_LOG_DIR:-$ws/log/ros}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"
+mkdir -p -m 700 "$XDG_RUNTIME_DIR"
 set +u
 source /opt/ros/jazzy/setup.bash
 if [ -f "$ws/install/setup.bash" ]; then

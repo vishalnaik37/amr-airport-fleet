@@ -16,6 +16,8 @@ services:
     ipc: host                   # Fast DDS shared-memory transport between host and container
     init: true                  # forward Ctrl-C / SIGINT to ros2 launch
     user: root                  # the entrypoint drops to HOST_UID:HOST_GID after preparing the volumes
+    ulimits:
+      core: 0                   # no core dumps (a crashing node would write a 0.5 GB "core" into the workspace)
     working_dir: ${AMR_WS:?run through tools/ros_docker.sh}
     environment:
       AMR_WS: ${AMR_WS}

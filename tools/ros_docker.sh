@@ -22,6 +22,7 @@ set -euo pipefail
 ws="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export AMR_WS="$ws" HOST_UID="$(id -u)" HOST_GID="$(id -g)"
 compose=(docker compose -f "$ws/docker/compose.yaml")
+[[ -d /dev/dri ]] && compose+=(-f "$ws/docker/compose.dri.yaml")   # GPU OpenGL for RViz
 
 usage() { sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 

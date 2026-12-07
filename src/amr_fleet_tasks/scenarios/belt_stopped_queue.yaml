@@ -1,0 +1,21 @@
+# T15 variant of belt_stopped: the belt stops while a second robot is queuing for the same dock.
+title: Belt stopped with a queue
+description: >
+  Two departure runs from makeup_1 are sent together (to B2 and to C3), as in two_robots_meeting. When the first
+  robot docks at makeup_1, the make-up belt stops for 2 minutes, as in belt_stopped, so that robot stays on the dock
+  longer than Open-RMF planned while the second one waits for it.
+  Question for T15 (open after belt_stopped): does Open-RMF hold the second robot off the dock and out of the loading
+  lane while the first is held up, and how much later is the second run?
+robots: [1, 2]
+avatars: []
+record_robot: 0                     # follow the robot at work (RMF picks it)
+record_view: [85.0, 30.0, 14.0, 63.5, 40.0, 0.0]   # the loading lane and the dock, as in two_robots_meeting
+tasks:
+  - {type: departure, stand: B2, dock: makeup_1, flight: DEP307}
+  - {type: departure, stand: C3, dock: makeup_1, flight: DEP308}
+events:
+  - name: makeup_belt_stops
+    when: {near: [62.8, 22.2], within: 1.0}        # the first robot at makeup_1
+    do: belt
+    dock: makeup_1
+    duration: 120

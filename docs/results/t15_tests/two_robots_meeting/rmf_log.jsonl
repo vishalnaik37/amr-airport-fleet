@@ -1,0 +1,26 @@
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 0.0}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 0.0}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 36.2}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 57.7}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 166.8}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 166.8}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 210.8}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 210.8}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 260.8}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 260.8}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 277.4}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 277.4}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 286.3}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 286.3}
+{"kind": "negotiation", "robot": null, "msg": "[rmf_traffic_schedule-29] Require negotiation for: 1 0", "wall_s": null}
+{"kind": "negotiation_resolved", "robot": null, "msg": "Resolved negotiation [0]: 1:2 0:1", "wall_s": 342.1}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_2", "msg": "[iw_hub_fleet/iw_hub_2] waiting for traffic", "wall_s": 396.5}
+{"kind": "done_waiting", "robot": "iw_hub_2", "msg": "[iw_hub_fleet/iw_hub_2] done waiting for traffic", "wall_s": 396.5}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_2", "msg": "[iw_hub_fleet/iw_hub_2] waiting for traffic", "wall_s": 536.3}
+{"kind": "done_waiting", "robot": "iw_hub_2", "msg": "[iw_hub_fleet/iw_hub_2] done waiting for traffic", "wall_s": 536.3}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 569.6}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 634.6}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_2", "msg": "[iw_hub_fleet/iw_hub_2] waiting for traffic", "wall_s": 689.4}
+{"kind": "done_waiting", "robot": "iw_hub_2", "msg": "[iw_hub_fleet/iw_hub_2] done waiting for traffic", "wall_s": 689.4}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_2", "msg": "[iw_hub_fleet/iw_hub_2] waiting for traffic", "wall_s": 844.8}
+{"kind": "done_waiting", "robot": "iw_hub_2", "msg": "[iw_hub_fleet/iw_hub_2] done waiting for traffic", "wall_s": 844.8}

@@ -48,8 +48,11 @@ How it fits together ([docker/](docker)):
   reach Isaac Sim; `ROS_DOMAIN_ID` and `RMW_IMPLEMENTATION` (default `rmw_fastrtps_cpp`, as Isaac Sim) are passed
   through. If topics are listed but no data arrives, try `FASTDDS_BUILTIN_TRANSPORTS=UDPv4 tools/ros_docker.sh ...`
   (and the same for Isaac Sim).
-* **RViz**: allow the container on your display once per login, `xhost +SI:localuser:$(id -un)`, then e.g.
-  `tools/ros_docker.sh ros2 launch amr_fleet_bringup fleet_bringup.launch.py robots:=iw_hub_1`.
+* **RViz**: the container opens windows on your display as you (if `xhost` does not already list
+  `SI:localuser:<you>`, run `xhost +SI:localuser:$(id -un)` once per login), e.g.
+  `tools/ros_docker.sh ros2 launch amr_fleet_bringup fleet_bringup.launch.py robots:=iw_hub_1`, or watch a scenario
+  with `tools/run_scenario.sh robot_breakdown --docker --rviz`. When the host has `/dev/dri`, it is passed in
+  ([compose.dri.yaml](docker/compose.dri.yaml)) so RViz renders on the GPU (Mesa) instead of the CPU.
 * `src/topic_based_ros2_control` (git-ignored, left over in some checkouts) is skipped in the container
   ([colcon_defaults.yaml](docker/colcon_defaults.yaml)).
 
@@ -601,6 +604,73 @@ centre, ground truth from Isaac Sim (the body reaches 0.33 m to each side):
 So the Open-RMF rules hold where Open-RMF knows about the problem (the other robot, the busy dock, a stopped robot it
 still tracks), and the fleet takes no notice of what only the LiDARs see: Nav2 drives round a blocked lane or a person
 at full speed and close, off the lanes, and Open-RMF is not told. These are the starting points for T15 / T16.
+
+### Tests on the problem scenarios (task T15)
+
+Every scenario was run a second time, plus two new runs: `belt_stopped_queue` (the belt stops while a second robot
+queues for the same dock, the open question of belt_stopped) and `baseline_departure_c3` (the C3 departure with no
+event, so delays can be measured against an undisturbed run of the same route, as T13 gives for the B2 departure and
+the C3 arrival). `scenario_check` then checks every run against fixed criteria and writes the report
+[docs/results/t15_tests](docs/results/t15_tests/index.html) (failure list, pass / fail per run, notes, videos):
+
+```bash
+tools/run_scenario.sh belt_stopped_queue --out docs/results/t15_tests/belt_stopped_queue
+ros2 run amr_fleet_tasks scenario_check --extract-log /tmp/run_scenario_belt_stopped_queue/fleet.log \
+  docs/results/t15_tests/belt_stopped_queue          # keep the run's Open-RMF / adapter decisions (rmf_log.jsonl)
+ros2 run amr_fleet_tasks scenario_check docs/results/t15_tests/runs.yaml    # check every run listed there
+```
+
+| Criterion | Limit |
+|---|---|
+| Bag runs done | every bag run completes: no deadlock, no give-up (T03) |
+| No collision | body clearance > 0 to obstacles, people and robots (T03) |
+| People | body clearance ≥ 0.5 m and ≤ 0.3 m/s at the closest point (proposed) |
+| Obstacles | body clearance ≥ 0.3 m (proposed) |
+| Lanes | never more than 0.6 m off a lane, never against a one-way lane (T12) |
+| Robots apart | centres ≥ 1.5 m, Open-RMF's `vicinity` (T12) |
+| Open-RMF told | a robot that cannot move shows in Open-RMF as an error / issue |
+
+Distances come from Isaac Sim (ground truth); the bridge now also logs every robot's true track (`track` lines in
+`sim_events.jsonl`), and older runs fall back to the poses reported to Open-RMF, which are within 0.02–0.04 m of the
+truth across the lane (they lag about 0.2 m along it). Run times are compared with the undisturbed run of the same
+route.
+
+| Scenario | Runs | Fails | Run time vs undisturbed |
+|---|---|---|---|
+| blocked_aisle | 2 | Lanes | +9 s, +3 s |
+| avatar_in_path | 2 | People, Lanes | +2 s, +2 s |
+| belt_stopped | 2 | – | +118 s, +118 s (the belt stop) |
+| belt_stopped_queue | 1 | Bag runs done, Lanes, Robots apart, Open-RMF told | B2 +159 s; C3 never finished |
+| robot_breakdown | 2 | Open-RMF told (and Lanes in run 1) | departure +183 / +178 s, arrival +266 / +267 s |
+| two_robots_meeting | 2 | Lanes | B2 0 / +4 s, C3 +568 / +193 s |
+| baselines (T13, C3 departure) | 2 | Lanes (T13 run) | – |
+
+Where the fleet rules fail (details, causes and leads for T16 in the report):
+
+1. **A second robot is sent into an occupied dock** (belt_stopped_queue). While the first robot's load was paused by
+   the stopped belt, Open-RMF sent the second down the dead-end loading lane into the dock box: centres 0.87 m apart.
+   Open-RMF negotiated only once it was already there; the LiDARs do not see robots (T26).
+2. **A task stays stuck for good after Nav2 says "reached"** (belt_stopped_queue). The AMCL pose was 0.62 m from the
+   dock (tolerance 0.5 m), and the adapter neither finished the step nor re-sent the goal: the robot stood 'working'
+   until the timeout, 1 of 2 bag runs done (`navigation_completed()` in `robot_client_api.py`).
+3. **A robot that cannot move stays 'working' in Open-RMF** (robot_breakdown, both runs). No error or issue for 300 s;
+   the next robot was held 6 m behind for 152 s, as Lane 1 is the only way west; no re-assignment.
+4. **Drives round a blocked lane, off the lanes, at full speed** (blocked_aisle, both runs): 1.97 m off Lane 1,
+   0.46–0.54 m from the container at 0.6 m/s; Open-RMF never told.
+5. **No slow-down near a person** (avatar_in_path, both runs): 0.39–0.40 m clear at 0.6 m/s, then about 1 m off the
+   stand lane's centre line to the stand.
+6. **A robot waiting for the dock stands on Lane 1, and the outcome varies** (two_robots_meeting): it waited on the only
+   westbound lane both times; run 1 had two failed negotiations and a trip round the block (+568 s), run 2 not (+193 s).
+7. **Robots leave the lanes in normal driving** (every run on Lane 2 between x 61 and 67, the T13 run included): up to
+   1.7 m off, corners cut and doubled back; Nav2 plans its own path between nav-graph vertices.
+8. **Open-RMF's time estimates are a third short**: undisturbed runs take 36–46 % longer than estimated (B2 departure
+   404 s vs 297 s), so plans run late and are re-planned.
+
+Held: no head-on meeting or deadlock between moving robots; Open-RMF kept every task and paused / resumed the load at a
+stopped belt (belt_stopped). Not measured: decision time under 10 ms (Open-RMF does not log its planning time) and bags
+per hour (needs a timetable run, T25 / T27). Test bench: a Nav2 bringup hung or aborted at start in 4 of the runs and
+was relaunched (once three times in a row, so that run was repeated); the fleet adapter exits with an error when
+stopped; the simulation runs at about 0.34× real time.
 
 ## Run: RViz only (no Isaac Sim)
 

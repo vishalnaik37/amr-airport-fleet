@@ -1,0 +1,18 @@
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 0.0}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 24.1}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 97.2}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 97.2}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 142.4}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 142.4}
+{"kind": "negotiation", "robot": null, "msg": "[rmf_traffic_schedule-29] Require negotiation for: 1 0", "wall_s": null}
+{"kind": "negotiation_failed", "robot": null, "msg": "Forfeited negotiation [0]", "wall_s": 322.0}
+{"kind": "negotiation_failed", "robot": "iw_hub_1", "msg": "[fleet_adapter-32] Failed negotiation for [iw_hub_fleet/iw_hub_1] with these starts:", "wall_s": null}
+{"kind": "negotiation_failed", "robot": "iw_hub_2", "msg": "[fleet_adapter-32] Failed negotiation for [iw_hub_fleet/iw_hub_2] with these starts:", "wall_s": null}
+{"kind": "negotiation", "robot": null, "msg": "[rmf_traffic_schedule-29] Require negotiation for: 0 1", "wall_s": null}
+{"kind": "negotiation_failed", "robot": null, "msg": "Forfeited negotiation [1]", "wall_s": 334.2}
+{"kind": "negotiation_failed", "robot": "iw_hub_2", "msg": "[fleet_adapter-32] Failed negotiation for [iw_hub_fleet/iw_hub_2] with these starts:", "wall_s": null}
+{"kind": "negotiation_failed", "robot": "iw_hub_1", "msg": "[fleet_adapter-32] Failed negotiation for [iw_hub_fleet/iw_hub_1] with these starts:", "wall_s": null}
+{"kind": "negotiation", "robot": null, "msg": "[rmf_traffic_schedule-29] Require negotiation for: 1 0", "wall_s": null}
+{"kind": "negotiation_resolved", "robot": null, "msg": "Resolved negotiation [2]: 1:1 0:1", "wall_s": 335.5}
+{"kind": "negotiation", "robot": null, "msg": "[rmf_traffic_schedule-29] Require negotiation for: 0 1", "wall_s": null}
+{"kind": "negotiation_resolved", "robot": null, "msg": "Resolved negotiation [3]: 0:1 1:1", "wall_s": 1647.0}

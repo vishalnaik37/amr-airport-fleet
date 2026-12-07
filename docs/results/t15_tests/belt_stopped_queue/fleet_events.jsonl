@@ -1,0 +1,6 @@
+{"t": 7.42, "action": "scenario", "detail": "belt_stopped_queue: 2 bag runs, 1 fleet events"}
+{"t": 7.42, "action": "task", "task": "compose.dispatch-0", "detail": "departure bags DEP307 makeup_1 -> B2_load: accepted as task compose.dispatch-0"}
+{"t": 7.42, "action": "task", "task": "compose.dispatch-1", "detail": "departure bags DEP308 makeup_1 -> C3_load: accepted as task compose.dispatch-1"}
+{"t": 117.08, "action": "start", "event": "makeup_belt_stops", "do": "belt", "robot": "iw_hub_2", "dock": "makeup_1", "at": [63.73, 22.42], "detail": "belt at makeup_1 stops for 120 s"}
+{"t": 237.08, "action": "end", "event": "makeup_belt_stops", "do": "belt", "robot": "iw_hub_2", "dock": "makeup_1", "at": [63.15, 22.35], "detail": "belt at makeup_1 running again"}
+{"t": 237.08, "action": "finish", "detail": "all bag runs sent and fleet events over"}
