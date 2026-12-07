@@ -761,10 +761,12 @@ What it checks and finds:
 - **Stand names** in the scene against the graph's. They match since 7 Dec, after swapping the scene prims Stand_A1
   and Stand_C3.
 
-Still without paint:
-- the east depot (30 bays) and the west lot (4 bays);
+Accepted as graph-only areas (no paint in the scene; T23 completed 7 Dec):
+- the west lot (4 bays, iw_hub_7–10);
 - the reclaim_1 spur;
 - the 1.2 m steps between two painted lanes at the lot spines and at the stands' load points.
+
+The east depot has no paint either, but the fleet of 10 does not use it.
 
 ## Fleet dashboard (task T19)
 
