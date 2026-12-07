@@ -438,7 +438,7 @@ decides who drives where and when.
 | Rule | How it works | Where it is set |
 |---|---|---|
 | Drive only on the painted lanes | RMF plans every route on the nav graph and the adapter sends Nav2 one goal per graph waypoint | `amr_rmf_maps/nav_graphs/0.yaml`, generated from `config/airside_layout.yaml` |
-| One-way loop | Lane 1 runs west (y 50), Lane 2 east (y 54), joined by Connect_West (x −85) and Connect_East (x 105); cross-overs Lane 2 → Lane 1 at x −35, −5 and 61. Forecourt ring: L1 east, L2 west. 46 lanes are one-way; 85 are two-way pairs (Connect_East, dock spurs, parking aisles and spines) | `airside_layout.yaml` (`lane1_heading`, `crossovers_x`, `south`) |
+| One-way loop | Lane 1 runs west (y 50), Lane 2 east (y 54), joined by Connect_West (x −85) and Connect_East (x 105); a cross-over Lane 2 → Lane 1 at x 61 (the north lot spine; the ones at x −35 and −5 crossed unpainted ground and were removed, T23). Forecourt ring: L1 east, L2 west. 40 lanes are one-way; 85 are two-way pairs (Connect_East, dock spurs, parking aisles and spines) | `airside_layout.yaml` (`lane1_heading`, `crossovers_x`, `south`) |
 | Stands: in on one lane, out on the other | Entry lane from Lane 1 across Lane 2 up to `<stand>_load`, link east to `<stand>_exit`, exit lane down to Lane 2 | `airside_layout.yaml` (`stands`) |
 | No reversing | Robots only drive forwards along a lane | `fleet_config.yaml` (`reversible: false`) |
 | Right of way and no deadlocks | RMF's traffic schedule books every robot's planned itinerary; plans that would bring two robots within `vicinity` (1.5 m) of each other's 1.1 m footprint are negotiated before anyone moves (one robot waits at a waypoint or takes another route). A robot more than `max_delay` (45 s) late is re-planned | `fleet_config.yaml` (`profile`, `max_delay`) |
@@ -455,8 +455,10 @@ westbound.
 ### Nav graph
 
 The graph follows the lane markings of `scene/airport_scene_v5.usd`. One-way loop: Lane 1 west (y 50, by the
-terminal's north face) and Lane 2 east (y 54, by the stands), joined at x −85 and x 105, plus cross-overs
-Lane 2 → Lane 1 at x −35, −5 and 61. A south ring follows the painted lanes round the terminal: Connect_East
+terminal's north face) and Lane 2 east (y 54, by the stands), joined at x −85 and x 105, plus a cross-over
+Lane 2 → Lane 1 at x 61, the north lot spine. The cross-overs at x −35 and −5 crossed the unpainted ground between the
+lanes and were removed (T23). Westbound trips after a stand now go round by x 61: A1 → west lot +320 s, B2 → A1
++220 s; bag runs and trips to the north lot and depot are unchanged. A south ring follows the painted lanes round the terminal: Connect_East
 (x 105) runs from Lane 1 down to the forecourt and, two-way, back up (layout `south.east_two_way`), Forecourt_L2 (y −27.5) west, Connect_West (x −85) north back up to
 Lane 1 / Lane 2, and Forecourt_L1 (y −24.5, along the terminal's south wall) east, with a cross-over L2 → L1 at
 x 64.7. The arrows painted on Connect_East and Connect_West were flipped (5 Dec) to match this flow. Each stand (A1, B2, C3) has a painted entry lane from Lane 1, across Lane 2, up
@@ -490,6 +492,11 @@ When the scene or `robots.yaml` changes, edit `config/airside_layout.yaml` and r
 ros2 run amr_rmf_maps generate_nav_graph.py     # from the workspace root: writes src/amr_rmf_maps/nav_graphs/0.yaml
 cbs
 ```
+
+**Fleet size: 10 AMRs (decided 7 Dec).** The fleet that is run and tested is iw_hub_1–10: iw_hub_1–6 in the north
+lot (the painted charging area) and iw_hub_7–10 in the west lot. `fleet_bringup.launch.py` starts these by
+default (`robots:=all` starts all 40). The scene, `robots.yaml` and the nav graph keep all 40 robots and bays; the
+east depot (iw_hub_11–40) is not used.
 
 ### Run the fleet
 
@@ -736,13 +743,36 @@ How it works:
 
 Not shown: the lift going up and down, and fleet-side events such as a stopped belt.
 
+### Nav graph against the lane paint (task T23)
+
+`tools/check_nav_graph_paint.py` checks the nav graph against the lanes painted in the scene (`/World/AMR_Lanes`).
+Run it with Isaac Sim's Python, which has USD; it writes
+[docs/results/t23_paint_check/report.md](docs/results/t23_paint_check/report.md).
+
+```bash
+~/isaacsim/python.sh tools/check_nav_graph_paint.py
+```
+
+What it checks and finds:
+- **Direction:** every one-way graph lane that has painted chevrons beside it runs their way (0 against).
+- **Coverage:** how much of each painted lane the graph uses. Lane 1/2, Forecourt L1/L2, Connect_East/West and
+  the loading lane are 98–100 %.
+- **Unpainted stretches** of graph lanes.
+- **Stand names** in the scene against the graph's. They match since 7 Dec, after swapping the scene prims Stand_A1
+  and Stand_C3.
+
+Still without paint:
+- the east depot (30 bays) and the west lot (4 bays);
+- the reclaim_1 spur;
+- the 1.2 m steps between two painted lanes at the lot spines and at the stands' load points.
+
 ## Fleet dashboard (task T19)
 
 [src/amr-fleet-dashboard](src/amr-fleet-dashboard/README.md) is a React + Vite web dashboard (Node 18+, not a ROS
 package). It draws the real airport: the Open-RMF nav graph over the SLAM map, with Lane 1 running west and Lane 2
 east, makeup_1 at the hatch, reclaim_1, and the 40 bays with chargers. It shows two sources:
 
-- **Planned fleet:** a simulation of all 40 robots on the nav graph. It uses Nav2's speeds, 20 s loads, the
+- **Planned fleet:** a simulation of the fleet of 10 robots on the nav graph. It uses Nav2's speeds, 20 s loads, the
   adapter's battery model, one robot at a time in a dock zone, and "too close" = centres under 1.5 m.
 - **Recorded runs:** a replay of every Open-RMF run under `docs/results` (T13–T16). Positions are Isaac Sim ground
   truth, states come from Open-RMF statuses and issues, and a timeline lets you move through the run.
@@ -762,9 +792,9 @@ Source "Live", or `?live=1`, shows the running fleet: Open-RMF's poses, statuses
 **Performance and speed test (T20).** Two more screens:
 - **Performance:** every recorded run with its checks. The T16 pairs fail 9 → 3 checks, plus run time against the
   plan, closest approaches and links to the replays.
-- **Speed test:** the planned fleet under 6 to 42 bag runs an hour. It delivers about 28 an hour at most, the single
-  hatch dock being the limit. The dispatcher's decision time is at most 0.2 ms, against the T03 target of 10 ms
-  (the dashboard's planning model; Open-RMF does not log its own).
+- **Speed test:** the planned fleet of 10 under 4 to 36 bag runs an hour. It delivers about 20 an hour at most;
+  above about 16 an hour, runs wait for a free robot. The dispatcher's decision time stays under 1 ms, against the
+  T03 target of 10 ms (the dashboard's planning model; Open-RMF does not log its own).
 
 **Recordings: third view.** `tools/run_scenario.sh` videos (`--record` of the Isaac Sim bridge) now have a third
 view under the chase and overhead cameras: straight down on the whole airport (every robot, the aircraft and the

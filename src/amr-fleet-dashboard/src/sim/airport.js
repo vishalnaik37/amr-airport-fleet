@@ -5,6 +5,9 @@
  */
 
 export const BAGS_PER_RUN = 6; // assumed: bags carried on one bag run (not in the project data yet)
+// The fleet is 10 AMRs (decided 7 Dec): iw_hub_1..6 (north lot) and 7..10 (west lot). The nav graph keeps all 40
+// bays; the east depot (iw_hub_11..40) is drawn but not used.
+export const FLEET_SIZE = 10;
 
 /** Plan view: world bounds and the transform to canvas units (1 unit = 1 CSS px at scale 1). */
 export const VIEWS = {
@@ -63,6 +66,7 @@ export function buildAirport(raw) {
   }
   const bays = V.filter((v) => v.park).map((v) => ({ v: v.i, name: v.name, id: Number(v.name.split('_')[1]) }))
     .sort((a, b) => a.id - b.id);
+  const fleetBays = bays.filter((b) => b.id <= FLEET_SIZE);
 
   const fleet = raw.fleet;
   // routing cost: drive time at the lane's speed plus turning time at each vertex (as Open-RMF plans it)
@@ -110,7 +114,7 @@ export function buildAirport(raw) {
   }
 
   return {
-    raw, V, out, lanes, laneKey, byName, groups, stands, docks, bays, fleet, route, cruise, groupOf,
+    raw, V, out, lanes, laneKey, byName, groups, stands, docks, bays, fleetBays, fleet, route, cruise, groupOf,
     lane: (a, b) => lanes[laneKey(a, b)],
     map: raw.map,
     lane1_y: raw.lane1_y, lane2_y: raw.lane2_y,

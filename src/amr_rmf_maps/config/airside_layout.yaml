@@ -32,8 +32,10 @@ lane2_y: 54.0          # painted Lane2_return, next to the stands
 lane1_heading: west    # Lane 1 runs west and Lane 2 east (how the scene's robots face on them)
 west_x: -85.0          # west loop connector Lane 1 -> Lane 2, on the painted Connect_West (x -85, runs north)
 east_x: 105.0          # east loop connector Lane 2 -> Lane 1, on the painted Connect_East (x 105, runs south)
-crossovers_x: [-35.0, -5.0, 61.0]   # extra links Lane 2 -> Lane 1 (shorten return trips), clear of the boarding
-                                    # bridge supports between the lanes at x ~ -39, 2, 38; x 61 is also the north lot spine
+crossovers_x: [61.0]   # extra links Lane 2 -> Lane 1. Only x 61, the north lot spine (the painted Charging area); the
+                       # shortcuts at x -35 and -5 crossed the unpainted ground between the lanes and were removed (T23:
+                       # robots use only painted lanes; tools/check_nav_graph_paint.py). Lane 2 -> Lane 1 otherwise
+                       # goes round by Connect_East (x 105) or the depot spine (x 67)
 
 # Stands: x = centre line between the stand's two painted lanes. Robots enter on the west lane (x - lane_offset,
 # from Lane 1 across Lane 2) and leave on the east lane (x + lane_offset, onto Lane 2). Names are the RMF task names

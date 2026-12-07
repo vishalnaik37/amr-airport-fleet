@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { HBars, XYChart } from './Charts.jsx';
 
 /*
- * Speed-test screen (task T20): the planned 40-robot fleet (engine.js, the same rules as the fleet view) under
+ * Speed-test screen (task T20): the planned 10-robot fleet (engine.js, the same rules as the fleet view) under
  * rising demand, in a worker. How many bag runs an hour it delivers, how long runs and waits take, robots too
  * close or held on the lanes, and how long the dispatcher takes to decide (T03 target: under 10 ms). Below, how
  * fast Isaac Sim ran in each recorded run.
  */
-const DEMANDS = [6, 12, 18, 24, 30, 36, 42];
+const DEMANDS = [4, 8, 12, 16, 20, 24, 30, 36];   // bag runs asked per hour, for the 10-robot fleet
 const S1 = 'var(--series-1)', S2 = 'var(--series-2)';
 const f1 = (v) => (v == null ? '–' : v.toFixed(1));
 const f2 = (v) => (v == null ? '–' : v.toFixed(2));
@@ -43,7 +43,7 @@ export default function SpeedTest({ airport, runs }) {
   return (
     <div className="screen">
       <div className="panel scen">
-        <b>Speed test.</b> The planned fleet of {airport.bays.length} robots, simulated on the Open-RMF nav graph with the fleet
+        <b>Speed test.</b> The planned fleet of {airport.fleetBays.length} robots, simulated on the Open-RMF nav graph with the fleet
         view’s rules (Nav2 speeds, 20 s loads, one robot per dock zone, battery model), is asked for more and more bag runs:
         {' '}{DEMANDS.join(', ')} an hour, each for {hours} h after a 30 min warm-up. It measures what the fleet delivers and the
         dispatcher’s decision time against the T03 target of 10 ms. This is the dashboard’s planning model, not Open-RMF:

@@ -1,29 +1,27 @@
 # T23 check: nav graph against the painted lanes
 
-216 graph lanes, 44 painted surfaces, 107 chevrons in scene/airport_scene_v5.usd.
+210 graph lanes, 44 painted surfaces, 107 chevrons in scene/airport_scene_v5.usd.
 
-## Direction: 30 one-way lanes have chevrons beside them; 0 run against them
+## Direction: 28 one-way lanes have chevrons beside them; 0 run against them
 
 All agree with the painted direction.
 
-## Off paint: 87 graph lanes have stretches outside the painted surfaces
+## Off paint: 85 graph lanes have stretches outside the painted surfaces
 
-**other**: 15 lanes, 19 m unpainted
-- lane [19, 3] [-35.0, 54.0] -> [-35.0, 50.0]: 1.18 of 4.0 m unpainted, first at [-35.0, 52.5]
-- lane [16, 5] [-5.0, 54.0] -> [-5.0, 50.0]: 1.18 of 4.0 m unpainted, first at [-5.0, 52.5]
-- lane [12, 9] [67.0, 54.0] -> [67.0, 50.0]: 1.18 of 4.0 m unpainted, first at [67.0, 52.5]
-- lane [24, 25] [-58.4, 85.5] -> [-54.4, 85.5]: 1.18 of 4.0 m unpainted, first at [-56.9, 85.5]
-- lane [26, 27] [-13.1, 85.5] -> [-9.1, 85.5]: 1.18 of 4.0 m unpainted, first at [-11.6, 85.5]
-- lane [28, 29] [28.2, 85.5] -> [32.2, 85.5]: 1.18 of 4.0 m unpainted, first at [29.7, 85.5]
-- lane [34, 31] [64.7, -27.5] -> [64.7, -24.5]: 0.23 of 3.0 m unpainted, first at [64.7, -26.0]
-- lane [36, 37] [63.5, 25.0] -> [64.7, 23.8]: 0.24 of 1.7 m unpainted, first at [64.3, 24.2]
-- lane [31, 40] [64.7, -24.5] -> [64.7, -21.0]: 2.1 of 3.5 m unpainted, first at [64.7, -23.0]
-- lane [40, 41] [64.7, -21.0] -> [62.8, -21.0]: 1.9 of 1.9 m unpainted, first at [64.7, -21.0]
-- lane [13, 42] [61.0, 54.0] -> [61.0, 55.6]: 0.46 of 1.6 m unpainted, first at [61.0, 55.33]
-- lane [7, 13] [61.0, 50.0] -> [61.0, 54.0]: 1.18 of 4.0 m unpainted, first at [61.0, 51.5]
-- lane [22, 56] [-76.0, 54.0] -> [-76.0, 55.6]: 0.46 of 1.6 m unpainted, first at [-76.0, 55.33]
-- lane [1, 22] [-76.0, 50.0] -> [-76.0, 54.0]: 1.18 of 4.0 m unpainted, first at [-76.0, 51.5]
-- lane [9, 116] [67.0, 50.0] -> [67.0, 44.5]: 4.07 of 5.5 m unpainted, first at [67.0, 48.5]
+**other**: 13 lanes, 17 m unpainted
+- lane [10, 7] [67.0, 54.0] -> [67.0, 50.0]: 1.18 of 4.0 m unpainted, first at [67.0, 52.5]
+- lane [20, 21] [-58.4, 85.5] -> [-54.4, 85.5]: 1.18 of 4.0 m unpainted, first at [-56.9, 85.5]
+- lane [22, 23] [-13.1, 85.5] -> [-9.1, 85.5]: 1.18 of 4.0 m unpainted, first at [-11.6, 85.5]
+- lane [24, 25] [28.2, 85.5] -> [32.2, 85.5]: 1.18 of 4.0 m unpainted, first at [29.7, 85.5]
+- lane [30, 27] [64.7, -27.5] -> [64.7, -24.5]: 0.23 of 3.0 m unpainted, first at [64.7, -26.0]
+- lane [32, 33] [63.5, 25.0] -> [64.7, 23.8]: 0.24 of 1.7 m unpainted, first at [64.3, 24.2]
+- lane [27, 36] [64.7, -24.5] -> [64.7, -21.0]: 2.1 of 3.5 m unpainted, first at [64.7, -23.0]
+- lane [36, 37] [64.7, -21.0] -> [62.8, -21.0]: 1.9 of 1.9 m unpainted, first at [64.7, -21.0]
+- lane [11, 38] [61.0, 54.0] -> [61.0, 55.6]: 0.46 of 1.6 m unpainted, first at [61.0, 55.33]
+- lane [5, 11] [61.0, 50.0] -> [61.0, 54.0]: 1.18 of 4.0 m unpainted, first at [61.0, 51.5]
+- lane [18, 52] [-76.0, 54.0] -> [-76.0, 55.6]: 0.46 of 1.6 m unpainted, first at [-76.0, 55.33]
+- lane [1, 18] [-76.0, 50.0] -> [-76.0, 54.0]: 1.18 of 4.0 m unpainted, first at [-76.0, 51.5]
+- lane [7, 112] [67.0, 50.0] -> [67.0, 44.5]: 4.07 of 5.5 m unpainted, first at [67.0, 48.5]
 **depot / west lot / north lot (no paint)**: 72 lanes, 142 m unpainted
 
 ## Coverage of the painted lanes by graph lanes

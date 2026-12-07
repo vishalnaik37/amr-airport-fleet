@@ -74,7 +74,7 @@ export function RobotPanel({ robots, selected, onSelect }) {
       ['Bag runs done', r.runs],
     ];
   }
-  const cols = Math.min(10, Math.max(robots.length, 2));
+  const cols = Math.min(10, Math.max(robots.length, 2));   // 10 robots: one row
   return (
     <div className="panel">
       <h2>Robot</h2>

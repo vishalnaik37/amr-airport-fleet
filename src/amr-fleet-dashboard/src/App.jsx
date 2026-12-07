@@ -80,7 +80,7 @@ export default function App() {
     <div className="wrap">
       {tabs}
       <ControlBar
-        runs={runs} source={source} onSource={onSource} mode={snap.mode} fleetSize={sim.A.bays.length}
+        runs={runs} source={source} onSource={onSource} mode={snap.mode} fleetSize={sim.A.fleetBays.length}
         playing={playing} onPlayPause={() => setPlaying((p) => !p)}
         speed={speed} onSpeed={setSpeed}
         onReset={onReset}

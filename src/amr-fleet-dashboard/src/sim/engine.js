@@ -1,7 +1,7 @@
 /*
  * Simulation of the planned fleet on the real airport (plain JS, no React, no DOM).
  *
- * The world is the Open-RMF nav graph in metres (airport.js). All robots start in their own
+ * The world is the Open-RMF nav graph in metres (airport.js). The fleet's robots (FLEET_SIZE, 10) start in their own
  * bay (park_<id>, each with a charger) and drive the graph's lanes at Nav2's speed, slower where a lane
  * has a speed limit (the stand lanes), turning on the spot at the vertices. The fleet rules follow the
  * project's Open-RMF setup:
@@ -40,7 +40,7 @@ export function createSim(opts) {
   const A = opts.airport;
   const F = A.fleet, B = F.battery;
   const VIC = F.vicinity || 1.5;
-  const S = { mode: 'sim', A, seed: opts.seed ?? 7, demand: opts.demand ?? 12, fleetSize: A.bays.length };
+  const S = { mode: 'sim', A, seed: opts.seed ?? 7, demand: opts.demand ?? 12, fleetSize: A.fleetBays.length };
   let rng;
 
   const depStands = A.stands.filter((s) => s.kind === 'departure');
@@ -57,7 +57,7 @@ export function createSim(opts) {
     S.res = new Map();            // resource ('v12', 'e8-36') -> robot id
     S.groupOwner = {};            // mutex group -> robot id
     S.standDone = Object.fromEntries(A.stands.map((s) => [s.id, 0]));
-    S.robots = A.bays.map((b, i) => {
+    S.robots = A.fleetBays.map((b, i) => {
       const v = A.V[b.v];
       const aisle = A.out[b.v][0] ? A.V[A.out[b.v][0].to] : v;
       return {
@@ -313,8 +313,9 @@ export function createSim(opts) {
       if (along <= 0.1) continue;
       const side = Math.abs(-dx * hy + dy * hx);
       if (side > 1.0) continue;
-      // oncoming robots are kept apart by the vertex and two-way reservations, not by following
-      if (Math.cos(o.th - r.th) < -0.5) continue;
+      // only robots going about the same way are followed: oncoming and crossing robots are kept apart by the vertex
+      // and two-way reservations (a robot queuing on Lane 2 below the north lot's cross aisle is not "ahead")
+      if (Math.cos(o.th - r.th) < 0.5) continue;
       best = Math.min(best, along);
     }
     return best;
@@ -540,7 +541,7 @@ export function createSim(opts) {
   };
   S.warm = (sec) => { for (let i = 0; i < sec / 0.1; i++) S.step(0.1); };
   S.reset = (seed) => { if (seed != null) S.seed = seed; reset(); };
-  S.foot = `Simulation of the planned ${A.bays.length}-robot fleet on the Open-RMF nav graph, not live telemetry. `
+  S.foot = `Simulation of the planned ${A.fleetBays.length}-robot fleet on the Open-RMF nav graph, not live telemetry. `
     + `Nav2 speed ${F.drive_speed} m/s (stand lanes 0.3), ${F.load_s} s loads, one robot at a time in a dock zone, `
     + `battery from the adapter's model. ${BAGS_PER_RUN} bags a run is assumed.`;
   reset();

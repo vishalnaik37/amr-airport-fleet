@@ -3,7 +3,9 @@
 React + Vite dashboard for the iw_hub baggage fleet in the Isaac Sim airport. It draws the real airport (the
 Open-RMF nav graph over the SLAM map) and shows either source:
 
-- **Planned fleet (simulation):** all 40 robots, from their own bays (each with a charger), on the nav graph's lanes.
+- **Planned fleet (simulation):** the fleet of 10 robots (iw_hub_1–10, decided 7 Dec), from their own bays (each with
+  a charger: north lot 6, west lot 4), on the nav graph's lanes. The east depot's 30 bays are drawn but not used
+  (`FLEET_SIZE` in `src/sim/airport.js`).
   It uses Nav2's speeds, the fleet adapter's load times and battery model, and the project's fleet rules. Bag
   runs come at the rate set on the slider.
 - **Recorded runs (replay):** every Open-RMF run under `docs/results` (T13 to T16): robot tracks (Isaac Sim
@@ -23,10 +25,11 @@ Two more screens (T20):
   checks failed by the T16 before/after pairs (9 → 3), bag runs done, run time against Open-RMF's plan and the
   closest approach (Isaac Sim ground truth, with the 1.5 m limit). It also shows the pass / fail of each check per
   run, and every run with a link to its replay.
-- **Speed test:** the planned 40-robot fleet asked for 6 to 42 bag runs an hour (1–4 h each, after a 30 min warm-up),
-  run in a web worker. It shows what the fleet delivers (about 28 an hour at most), run time, waiting, robots too
-  close, the longest hold on a lane, and the dispatcher's decision time against the T03 target of 10 ms (at most
-  0.2 ms; the dashboard's planning model, as Open-RMF does not log its planning time). It also shows how fast Isaac
+- **Speed test:** the planned 10-robot fleet asked for 4 to 36 bag runs an hour (1–4 h each, after a 30 min
+  warm-up), run in a web worker. It shows what the fleet delivers (about 20 an hour at most; above about 16 an hour
+  runs wait for a free robot), run time, waiting, robots too close, the longest hold on a lane, and the dispatcher's
+  decision time against the T03 target of 10 ms (under 1 ms; the dashboard's planning model, as Open-RMF does not
+  log its planning time). It also shows how fast Isaac
   Sim ran in each recorded run (0.14–0.36× real time).
 
 ```bash
@@ -91,7 +94,7 @@ it every frame; the panels get a plain-data snapshot four times a second.
 
 | What | Value | From |
 |---|---|---|
-| Robots, bays | 40, each in its own bay with a charger (north lot 6, west lot 4, depot 30) | nav graph |
+| Robots, bays | 10 (iw_hub_1–10), each in its own bay with a charger: north lot 6, west lot 4. The east depot's 30 bays are in the graph but not used | nav graph, `FLEET_SIZE` |
 | Lanes | one-way Lane 1 (west) and Lane 2 (east), stand lanes, loops; two-way dock spurs, lot aisles, spines | nav graph |
 | Docks | makeup_1 at the hatch (departure bags), reclaim_1 at the hall's SE corner (arrival bags) | nav graph |
 | Speed | 0.6 m/s, 0.3 m/s on the stand lanes; 0.75 m/s² | Nav2, nav graph speed limits, fleet_config |
@@ -109,7 +112,7 @@ A lone departure from makeup_1 to C3 takes 381 s here; the recorded T16 baseline
 prints both). The simulation is for planning, not a copy of Open-RMF: Open-RMF plans with the traffic schedule
 and negotiates conflicts, which is replaced here by the reservation rules above. What it shows is real all the
 same: with one hatch dock and its zone across Lane 1, westbound traffic past x 63.5 queues while the dock is busy
-(T15 F6). Above about 25 bag runs an hour, robots wait in their bays for the dock. The closest the simulated
+(T15 F6). With 10 robots the fleet delivers about 20 bag runs an hour at most; above about 16 an hour, runs wait for a free robot. The closest the simulated
 robots come is 1.50 m: a robot waiting in a depot bay to set off while another turns on the aisle in front of
 it. The depot aisles are 1.5 m from the bays (`aisle_offset` in airside_layout.yaml), exactly Open-RMF's
 vicinity, so that clearance comes from the layout itself.

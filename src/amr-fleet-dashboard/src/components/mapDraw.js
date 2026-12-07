@@ -103,7 +103,8 @@ function drawWorld(ctx, sim, T, dpr) {
   // bays (each with a charger), docks, stand load boxes
   for (const b of A.bays) {
     const v = V[b.v];
-    ctx.strokeStyle = 'rgba(37,180,107,.55)'; ctx.lineWidth = 1 * px;
+    const used = b.id <= A.fleetBays.length;        // the east depot is not used by the 10-AMR fleet
+    ctx.strokeStyle = used ? 'rgba(37,180,107,.55)' : 'rgba(138,144,153,.35)'; ctx.lineWidth = 1 * px;
     ctx.strokeRect(v.x - 0.8, v.y - 0.8, 1.6, 1.6);
   }
   for (const d of A.docks) {
@@ -142,7 +143,7 @@ function drawWorld(ctx, sim, T, dpr) {
   }
   label('North lot · 6 bays', 58, 64.5, '#25b46b', 10.5);
   label('West lot · 4 bays', -78, 66, '#25b46b', 10.5);
-  label('Depot · 30 bays, each with a charger', 83.5, 46.8, '#25b46b', 10.5);
+  label('Depot · 30 bays, not used (fleet of 10)', 83.5, 46.8, '#7d858e', 10.5);
   label('Connect_East', 106.5, 12, '#59616a', 10, 'left', 400);
   label('Forecourt', 0, -30.5, '#59616a', 10.5);
   for (const g in A.groups) {
