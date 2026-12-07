@@ -2,8 +2,13 @@
 # ros2 run amr_fleet_tasks scenario_check runs.yaml   (paths relative to this file)
 title: "T16: fleet rules tuned, before and after"
 intro: >-
-  Each T15 problem scenario was run again with the T16 fleet rules (fixes table). "before" is the latest T15 run of
-  the scenario, "after" the T16 run. Same robots, tasks, start poses and scenario events; checks as in T15.
+  Each T15 problem scenario that failed was run again with the T16 fleet rules (fixes table): "before" is the T15
+  run, "after" the T16 run, with the same robots, tasks, start poses, scenario events and checks. belt_stopped
+  passed in T15 and was not re-run; the "after" C3 baseline was the first T16 run (all T16 changes, with the first
+  dock rule, later replaced by the mutex group; a lone robot meets neither). avatar_in_path was run from a clean checkout of the T16 code
+  (commit ee78c71), because the first attempt failed at Nav2 bringup after unrelated edits to the workspace.
+  Distances are Isaac Sim ground truth (robot centres; the body reaches 0.33 m to each side). The bracketed
+  lateness of B2 runs is measured against the T13 run, made before the 0.3 m/s stand lanes, which add about 50 s.
 baselines: [../t13_rmf, baseline_departure_c3]
 runs:
   - {scenario: belt_stopped_queue, label: "before (T15)", dir: ../t15_tests/belt_stopped_queue}
@@ -12,6 +17,10 @@ runs:
   - {scenario: robot_breakdown, label: "after (T16)", dir: robot_breakdown}
   - {scenario: two_robots_meeting, label: "before (T15)", dir: ../t15_tests/two_robots_meeting}
   - {scenario: two_robots_meeting, label: "after (T16)", dir: two_robots_meeting}
+  - {scenario: blocked_aisle, label: "before (T15)", dir: ../t15_tests/blocked_aisle}
+  - {scenario: blocked_aisle, label: "after (T16)", dir: blocked_aisle}
+  - {scenario: avatar_in_path, label: "before (T15)", dir: ../t15_tests/avatar_in_path}
+  - {scenario: avatar_in_path, label: "after (T16)", dir: avatar_in_path}
   - {scenario: "baseline: departure to C3", label: "before (T15)", dir: ../t15_tests/baseline_departure_c3}
   - {scenario: "baseline: departure to C3", label: "after (T16)", dir: baseline_departure_c3}
 fixes:
@@ -21,10 +30,10 @@ fixes:
       The hatch dock (makeup_1) is a mutex group in the nav graph (dock spur, dock and the junction at (63.5, 50));
       Open-RMF's mutex_group_supervisor gives it to one robot at a time, and the next waits on Lane 1 at (67, 50)
       until the first has left. Tried first and dropped: re-booking the dock in the traffic schedule while a load is
-      paused (override_schedule; 3,500 negotiations, closest 1.44 m) and a mutex on the spur only (the waiting robot
+      paused (override_schedule; 3,513 negotiations, closest 1.44 m) and a mutex on the spur only (the waiting robot
       stood on the junction the leaving robot had to cross: deadlock).
     before: "belt_stopped_queue: second robot drove into the dock box, centres 0.87 m apart; 1 of 2 runs done"
-    after: "belt_stopped_queue: second robot waited at x 67 for the whole 118 s belt stop, docked after the first left; 2 of 2 done, closest 2.94 m, one negotiation"
+    after: "belt_stopped_queue: second robot waited at x 67 for the whole 118 s belt stop, docked after the first left; 2 of 2 done, closest 2.04 m (Isaac Sim), one negotiation"
     result: fixed
   - id: F2
     title: A task stays stuck for good after Nav2 says "reached"
@@ -56,22 +65,32 @@ fixes:
       Nav2 collision monitor slow zone (footprint + 0.6 m, half speed); adapter raises an off_lane issue when the
       robot is more than 0.8 m off its leg for 2 s, so Open-RMF is told.
     before: "blocked_aisle: 1.97 m off Lane 1, container passed 0.46 / 0.54 m clear at 0.65 / 0.60 m/s, Open-RMF not told"
-    after: "pending"
-    result: open
+    after: >-
+      blocked_aisle: Open-RMF is told: an off_lane issue was raised when iw_hub_2 was 1.22 m off Lane 1 and
+      resolved once it was back. It passed the container 1.24 m clear (Isaac Sim: centre 1.57 m from the edge; T15
+      0.54 m), the wider inflation keeping it further off. At 1.24 m the container is outside the slow zone, so it
+      drove at 0.6 m/s there; the slow zone did act once (50 %). It still leaves the lane: 1.96 m off Lane 1, and
+      5.9 m against Lane 2's direction, as there is no other way west past a blocked Lane 1. Run 401 s (+12 s).
+    result: partly
   - id: F5
     title: No slow-down near a person
     change: >-
       Stand lanes carry a 0.3 m/s speed limit in the nav graph, sent to Nav2 (speed_limit) for each leg; the
       collision monitor halves the speed with anything within 0.6 m of the body.
-    before: "avatar_in_path: person passed 0.39 / 0.40 m clear at 0.58 / 0.60 m/s"
-    after: "pending"
-    result: open
+    before: "avatar_in_path: person passed 0.39 / 0.40 m clear at 0.58 / 0.60 m/s (limits 0.5 m, 0.3 m/s)"
+    after: >-
+      avatar_in_path: passed the crew member 0.84 m clear at 0.3 m/s (Isaac Sim: centre 1.42 m from the person;
+      T15 0.98 m), so the people check passes. The stand-lane limit held the robot at 0.30 m/s and the slow zone
+      acted once. It went round the person 1.44 m off the stand lane (T15 1.04 m), and Open-RMF was told: an
+      off_lane issue at 1.11 m off, resolved when it was back. Run 393 s, as the 0.3 m/s stand lanes make every
+      run (C3 departure 336 -> 393 s).
+    result: fixed
   - id: F6
     title: A robot waiting for the dock stands on Lane 1
     change: >-
-      Not fixed: with the dock queue the waiting robot now always stops at the same place, (67, 50) on Lane 1, so the
-      outcome no longer depends on timing, but it still blocks westbound Lane 1 traffic. A painted waiting bay off
-      Lane 1 is needed in the scene.
+      The F1 mutex group also holds the Lane 1 junction (hold_junction), so a robot waiting for the dock always
+      stops at the same place, x 67 on Lane 1, clear of the way out. Not changed: it still waits on the only
+      westbound lane; that needs a painted waiting bay off Lane 1 in the scene.
     before: "two_robots_meeting: waited on Lane 1 at x 66.4-66.8; two failed negotiations in T14; C3 departure +568 / +193 s"
     after: >-
       two_robots_meeting: the second robot waited 135 s at the planned spot, x 67 on Lane 1, while the first used
@@ -86,12 +105,19 @@ fixes:
       no-return rays (inf) were not used for clearing. inf_is_valid on both costmaps; global inflation 1.2 m (was
       0.8) so the planner keeps to the lane centre.
     before: "up to 1.7 m north of Lane 2 at x 61-67 in every run, the baseline included"
-    after: "pending"
-    result: open
+    after: >-
+      The swing north of Lane 2 at x 61-67 is gone: belt_stopped_queue 1.68 m -> 0.56 m off, two_robots_meeting
+      1.66 m and 1.6 m wrong way -> 0.74 m, no wrong way; robot_breakdown 0.49 m and the C3 baseline 0.51 m.
+      The 0.74 m (limit 0.6 m) is one corner cut, from Lane 1 into the loading lane at x 63.5. blocked_aisle's
+      1.96 m is the swerve round the container (F4).
+    result: partly
   - id: F8
     title: Open-RMF's time estimates are a third short
     change: >-
       fleet_config limits set to what Nav2 achieves: linear 0.42 m/s (was 0.6), angular 0.3 rad/s.
-    before: "undisturbed runs 36-46 % longer than estimated (C3 departure 334 s vs 228 s)"
-    after: "pending"
-    result: open
+    before: "undisturbed runs 36-47 % longer than estimated (C3 departure 333 s vs 228 s, B2 407 s vs 297 s)"
+    after: >-
+      Undisturbed runs now 8-19 % longer than planned: C3 departure 389 s vs 337 s (+16 %), B2 departure 468 s vs
+      435 s (+8 %), blocked_aisle 401 s vs 337 s (+19 %). The runs are longer than in T15 because of the 0.3 m/s
+      stand lanes (F5): C3 departure 333 -> 389 s.
+    result: fixed

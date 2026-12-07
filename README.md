@@ -672,6 +672,47 @@ per hour (needs a timetable run, T25 / T27). Test bench: a Nav2 bringup hung or 
 was relaunched (once three times in a row, so that run was repeated); the fleet adapter exits with an error when
 stopped; the simulation runs at about 0.34× real time.
 
+### Fleet rules tuned (task T16)
+
+The T15 failures were fixed where the fleet rules allow, and the failing scenarios were run again. The report
+[docs/results/t16_tuning](docs/results/t16_tuning/index.html) compares each T15 run ("before") with the T16 run
+("after"), using the same checks:
+
+```bash
+tools/run_scenario.sh belt_stopped_queue --out docs/results/t16_tuning/belt_stopped_queue
+ros2 run amr_fleet_tasks scenario_check docs/results/t16_tuning/runs.yaml
+python3 -m pytest src/amr_fleet_adapter/test        # F2 goal check, no simulation needed
+```
+
+| # | Change | Before (T15) | After (T16) | Result |
+|---|---|---|---|---|
+| F1 | makeup_1 is an Open-RMF **mutex group** (`dock_hatch`: loading lane, dock, Lane 1 junction) run by `mutex_group_supervisor`; the next robot waits at x 67 | second robot drove into the occupied dock, 0.87 m apart; 1 of 2 runs done | waited at x 67 through the 118 s belt stop, docked after the first left; 2 of 2 done, closest 2.04 m | fixed |
+| F2 | a Nav2 "reached" more than 0.5 m off by AMCL is re-sent, then accepted within 1.0 m, else failed | task waited for good, 0.62 m off | not hit in a run; unit test: re-sent, then accepted; far off → failed | fixed (unit test) |
+| F3 | adapter watchdog: no 0.3 m progress in 45 s → `robot_stuck` issue, status error | broken robot "working" in Open-RMF for 300 s | error + issue 45 s after the breakdown, cleared on repair; the next robot still waited 153 s (only way west) | partly |
+| F4 | `off_lane` issue (> 0.8 m off for 2 s); collision-monitor slow zone; inflation 1.2 m | 1.97 m off, 0.54 m from the container at 0.6 m/s, Open-RMF not told | issue raised and resolved; 1.24 m from the container; still 1.96 m off (no other way west) | partly |
+| F5 | 0.3 m/s on the stand lanes (nav graph `speed_limit`, sent to Nav2); slow zone | 0.39–0.40 m from the person at 0.6 m/s | 0.84 m from the person at 0.3 m/s; went round 1.44 m off the lane, `off_lane` issue raised | fixed |
+| F6 | the F1 mutex group also holds the Lane 1 junction, so a waiting robot always stops at x 67 | waited on Lane 1, +568 / +193 s | waited 135 s at x 67, one negotiation, +168 s; still on the only westbound lane | partly |
+| F7 | `inf_is_valid` on the costmaps (stale marks of other robots cleared); global inflation 1.2 m | up to 1.7 m off Lane 2 in normal driving | ≤ 0.56 m, one 0.74 m corner into the loading lane | partly |
+| F8 | fleet limits 0.42 m/s, 0.3 rad/s | runs 36–47 % over the plan | 8–19 % over | fixed |
+
+Across the six re-run scenarios, the "after" runs fail 3 checks where the T15 runs failed 9. All 3 are Lanes:
+- In blocked_aisle and avatar_in_path the robot goes round the container or the person, now with an `off_lane`
+  issue in Open-RMF.
+- In two_robots_meeting a robot cuts the corner into the loading lane by 0.74 m (limit 0.6 m).
+
+What didn't work and was replaced:
+- **Re-booking the dock in the traffic schedule** while a load is paused (`override_schedule`). It caused 3,513
+  negotiations, and the closest approach was 1.44 m.
+- **A mutex over the dock spur only.** The waiting robot stood on the junction the leaving robot had to cross, so
+  the two deadlocked.
+
+Still open:
+- **A waiting bay off Lane 1 for makeup_1 (F6).** While the dock zone is busy, westbound Lane 1 traffic past x 63.5
+  waits.
+- **A second westbound route.** There is no way round a robot that has broken down on Lane 1 or a blocked Lane 1
+  (F3, F4).
+- **Re-assigning the task of a broken robot.** Open-RMF doesn't do this.
+
 ## Fleet dashboard (task T19)
 
 [src/amr-fleet-dashboard](src/amr-fleet-dashboard/README.md) is a React + Vite web dashboard (Node 18+, not a ROS

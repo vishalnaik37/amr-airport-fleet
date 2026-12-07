@@ -1,0 +1,4 @@
+{"kind": "dock_wait", "robot": "iw_hub_2", "msg": "Waiting to lock mutex groups [dock_hatch] for robot [iw_hub_fleet/iw_hub_2]", "wall_s": 0.0}
+{"kind": "dock_locked", "robot": "iw_hub_2", "msg": "Finished locking mutexes [dock_hatch] for [iw_hub_fleet/iw_hub_2]", "wall_s": 1.8}
+{"kind": "off_lane", "robot": "iw_hub_2", "msg": "[iw_hub_2] 1.22 m off its lane at (51.78, 51.09): issue off_lane raised", "wall_s": 702.5}
+{"kind": "back_on_lane", "robot": "iw_hub_2", "msg": "[iw_hub_2] back on its lane: issue off_lane resolved", "wall_s": 887.6}
