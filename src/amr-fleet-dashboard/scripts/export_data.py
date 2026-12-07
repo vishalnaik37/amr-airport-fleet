@@ -151,6 +151,31 @@ def run(dirpath):
     return {'summary': {k: s.get(k) for k in keep}, 'robots': robots, 'bag_runs': runs, 'events': events}
 
 
+def report_checks():
+    """Each run's verdict from the scenario_check reports (T15, T16): run dir -> {report, label, verdict, notes, late}.
+
+    A run listed in several reports keeps the latest report's entry (T14 runs are listed again in T15)."""
+    out = {}
+    for rep in sorted(glob.glob(os.path.join(RESULTS, '*', 'results.json'))):
+        try:
+            d = json.load(open(rep))
+        except (ValueError, OSError):
+            continue
+        if not isinstance(d, dict) or 'runs' not in d or 'criteria' not in d:
+            continue                                        # a run's own results.json, not a report
+        base = os.path.dirname(rep)
+        for row in d['runs']:
+            if not row.get('dir') or 'check' not in row:
+                continue
+            c = row['check']
+            out[os.path.normpath(os.path.join(base, row['dir']))] = {
+                'report': os.path.basename(base), 'scenario': row.get('scenario'), 'label': row.get('label'),
+                'verdict': c.get('verdict', {}), 'notes': c.get('notes', {}),
+                'late': [x.get('late_s') for x in c.get('runs', [])]}
+        out['_criteria'] = [{'key': k, 'title': t, 'limit': lim} for k, t, lim in d['criteria']]
+    return out
+
+
 def main():
     os.makedirs(os.path.join(OUT, 'data'), exist_ok=True)
     os.makedirs(os.path.join(OUT, 'runs'), exist_ok=True)
@@ -159,6 +184,7 @@ def main():
     json.dump(a, open(os.path.join(OUT, 'data', 'airport.json'), 'w'), separators=(',', ':'))
     print(f"airport: {len(a['vertices'])} vertices, {len(a['lanes'])} lanes -> public/data/")
 
+    checks = report_checks()
     index = []
     for res in sorted(glob.glob(os.path.join(RESULTS, '**', 'results.json'), recursive=True)):
         dirpath = os.path.dirname(res)
@@ -176,13 +202,22 @@ def main():
         json.dump(r, open(os.path.join(OUT, 'runs', rid + '.json'), 'w'), separators=(',', ':'))
         s = r['summary']
         task = rel.split(os.sep)[0].split('_')[0].upper()
+        truth_close = next((e['metres'] for e in r['events'] if e['action'] == 'closest'
+                            and str(e.get('detail', '')).startswith('robots') and e.get('metres') is not None), None)
         index.append({'id': rid, 'task': task, 'name': rel.split(os.sep)[-1] if os.sep in rel else rel,
                       'title': s.get('title') or rel, 'started': s.get('started'),
                       'bag_runs': s.get('bag_runs'), 'completed': s.get('completed'),
-                      'min_separation_m': s.get('min_separation_m'), 'sim_duration_s': s.get('sim_duration_s'),
-                      'truth': any(v['truth'] for v in r['robots'].values())})
+                      'min_separation_m': s.get('min_separation_m'), 'closest_truth_m': truth_close,
+                      'sim_duration_s': s.get('sim_duration_s'), 'real_time_factor': s.get('real_time_factor'),
+                      'distance_m': s.get('distance_m'),
+                      'truth': any(v['truth'] for v in r['robots'].values()),
+                      'runs': [{'robot': b['robot'], 'kind': b['kind'], 'status': b['status'],
+                                'route': b['detail'].split(' ', 3)[-1] if b['detail'] else '',
+                                'duration': b['duration'], 'estimate': b['estimate']} for b in r['bag_runs']],
+                      'checks': checks.get(os.path.normpath(dirpath))})
     index.sort(key=lambda i: (i['task'], i['name']), reverse=False)
     json.dump(index, open(os.path.join(OUT, 'runs', 'index.json'), 'w'), indent=1)
+    json.dump({'criteria': checks.get('_criteria', [])}, open(os.path.join(OUT, 'runs', 'criteria.json'), 'w'), indent=1)
     print(f'runs: {len(index)} recorded runs -> public/runs/')
 
 

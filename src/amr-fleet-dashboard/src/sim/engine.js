@@ -52,7 +52,7 @@ export function createSim(opts) {
   function reset() {
     rng = mulberry32(S.seed);
     S.t = 0; S.nextTask = 1; S.sampleT = 0; S.dispT = 0;
-    S.open = []; S.events = []; S.series = []; S.done = [];
+    S.open = []; S.events = []; S.series = []; S.done = []; S.decisions = [];
     S.closeActive = new Set(); S.tooClose = 0; S.minSep = Infinity; S.minSepWin = Infinity;
     S.res = new Map();            // resource ('v12', 'e8-36') -> robot id
     S.groupOwner = {};            // mutex group -> robot id
@@ -219,10 +219,17 @@ export function createSim(opts) {
     return true;
   }
 
+  /** Give open runs to robots. Each call with runs waiting is timed: the decision time (T03 target: under 10 ms). */
+  const clock = typeof performance !== 'undefined' ? () => performance.now() : () => Date.now();
   function dispatch() {
+    if (!S.open.length) return;
+    const t0 = clock();
+    const waiting = S.open.length;
     for (let i = 0; i < S.open.length;) {
       if (tryAssign(S.open[i])) S.open.splice(i, 1); else i++;
     }
+    S.decisions.push({ ms: clock() - t0, waiting, assigned: waiting - S.open.length });
+    if (S.decisions.length > 5000) S.decisions.shift();
   }
 
   /* ---------- movement ---------- */

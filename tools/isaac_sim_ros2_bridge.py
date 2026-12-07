@@ -16,7 +16,8 @@ and the scene publishes /clock itself. In such a scene --robots keeps only some 
 wrapper layer that deactivates the rest, so they are never loaded. The scene files are not modified.
 
 --record out.mp4 (ROS-ready scenes) records the run as a video: a chase camera behind --record-robot and a camera
-high above it (or a fixed overview camera, --record-overview), side by side, one frame per 1/--record-fps of simulation time (so the video plays at simulation
+high above it (or a fixed overview camera, --record-overview), side by side, and under them a third view straight down
+on the whole airport (--record-top: every robot, the aircraft and the terminal), one frame per 1/--record-fps of simulation time (so the video plays at simulation
 speed, however slowly Isaac Sim runs). Recording stops when --record-stop-file appears or after --record-max-seconds
 of simulation time, and Isaac Sim then exits (tools/record_lane_drive.sh drives a robot along the lanes meanwhile).
 
@@ -484,6 +485,10 @@ class StageScenario:
             self.log_file = None
 
 
+# x0, x1, y0, y1 in world metres: the apron, stands, terminal, lots and forecourt (the SLAM map's extent)
+AIRPORT_EXTENT = (-95.0, 110.0, -35.0, 102.0)
+
+
 def record(stage, args, simulation_app, on_update=None):
     """Play and record the chase and overview views into args.record until the stop file or the time limit."""
     import shutil
@@ -535,16 +540,40 @@ def record(stage, args, simulation_app, on_update=None):
     else:
         view = [float(v) for v in args.record_overview.split(",")]
         cameras.append(camera("/World/record_overview_camera", view[:3], view[3:], 18.0)[0])
+    # third view, a full-width row under the two: straight down on the whole airport, north up. A USD camera with
+    # no rotation looks down its -Z with +Y up in the image, i.e. straight down with world north at the top.
+    top = None
+    if args.record_top != "none":
+        tw = 2 * w
+        th = int(round(tw * 9 / 16 / 2)) * 2
+        if args.record_top == "airport":
+            x0, x1, y0, y1 = AIRPORT_EXTENT
+            span = max(x1 - x0, (y1 - y0) * tw / th) * 1.08          # metres across the image, with a small border
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            ap = 20.955                                             # mm, USD's default horizontal aperture
+            focal = 60.0                                            # long lens from high up: little lean on the
+            height = span / 2 / (ap / 2 / focal)                    # tails and boarding bridges (about 780 m)
+            cam = UsdGeom.Camera.Define(stage, "/World/record_top_camera")
+            cam.CreateFocalLengthAttr(focal)
+            cam.CreateHorizontalApertureAttr(ap)
+            cam.CreateVerticalApertureAttr(ap * th / tw)
+            cam.CreateClippingRangeAttr(Gf.Vec2f(1.0, 5000.0))
+            UsdGeom.Xformable(cam).AddTransformOp().Set(Gf.Matrix4d().SetTranslate(Gf.Vec3d(cx, cy, height)))
+            top = ("/World/record_top_camera", (tw, th))
+        else:
+            view = [float(v) for v in args.record_top.split(",")]
+            top = (camera("/World/record_top_camera", view[:3], view[3:], 18.0)[0], (tw, th))
     annotators = []
-    for path in cameras:
-        product = rep.create.render_product(path, (w, h))
+    for path, size in [(p, (w, h)) for p in cameras] + ([top] if top else []):
+        product = rep.create.render_product(path, size)
         annotator = rep.AnnotatorRegistry.get_annotator("rgb")
         annotator.attach([product])
         annotators.append(annotator)
+    frame_w, frame_h = w * len(cameras), h + (top[1][1] if top else 0)
     out = Path(args.record).expanduser().resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     ffmpeg = subprocess.Popen(
-        ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w * len(cameras)}x{h}",
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{frame_w}x{frame_h}",
          "-r", f"{args.record_fps:g}", "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
          "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)],
         stdin=subprocess.PIPE)
@@ -555,7 +584,8 @@ def record(stage, args, simulation_app, on_update=None):
     timeline.play()
     t0, frames, next_t, reason = None, 0, 0.0, "time limit"
     who = "the robot at work" if follow is not None else f"iw_hub_{args.record_robot}"
-    print(f"recording {out} (chase camera on {who} + {args.record_overview} view, {args.record_fps:g} fps of "
+    print(f"recording {out} (chase camera on {who} + {args.record_overview} view"
+          f"{' + ' + args.record_top + ' view from the top' if top else ''}, {frame_w}x{frame_h}, {args.record_fps:g} fps of "
           "simulation time)", flush=True)
     try:
         while simulation_app.is_running():
@@ -573,7 +603,10 @@ def record(stage, args, simulation_app, on_update=None):
             if t - t0 + 1e-9 >= next_t:
                 images = [a.get_data() for a in annotators]
                 if all(getattr(im, "size", 0) for im in images):
-                    frame = np.concatenate([np.asarray(im)[:, :, :3] for im in images], axis=1)
+                    views = [np.asarray(im)[:, :, :3] for im in images]
+                    frame = np.concatenate(views[:len(cameras)], axis=1)
+                    if top:                                         # the airport view under the two
+                        frame = np.concatenate([frame, views[len(cameras)]], axis=0)
                     ffmpeg.stdin.write(np.ascontiguousarray(frame, dtype=np.uint8).tobytes())
                     frames += 1
                     next_t += 1.0 / args.record_fps
@@ -653,11 +686,16 @@ def parse_args():
     rec.add_argument("--record-robot", type=int, default=1,
                      help="robot id the chase camera follows (default 1); 0 = follow the robot at work (the first to "
                      "leave its bay, then whichever is moving)")
-    rec.add_argument("--record-size", default="960x540", help="size of each of the two views (default 960x540)")
+    rec.add_argument("--record-size", default="960x540",
+                     help="size of each of the two views (default 960x540); the top view is twice as wide")
     rec.add_argument("--record-fps", type=float, default=30.0, help="frames per second of simulation time")
     rec.add_argument("--record-overview", default="above", metavar="above|EX,EY,EZ,TX,TY,TZ",
                      help="second view: 'above' (default) follows the robot from 18 m up; or a fixed camera at "
                      "EX,EY,EZ looking at TX,TY,TZ (world metres), e.g. 45,28,40,44,68,0 over the terminal")
+    rec.add_argument("--record-top", default="airport", metavar="airport|none|EX,EY,EZ,TX,TY,TZ",
+                     help="third view, a full-width row under the two: 'airport' (default) looks straight down on "
+                     "the whole airport (all robots, aircraft and terminal, north up); 'none' leaves it out; or a fixed "
+                     "camera at EX,EY,EZ looking at TX,TY,TZ")
     rec.add_argument("--record-stop-file", default=None, help="stop recording when this file exists")
     rec.add_argument("--record-max-seconds", type=float, default=600.0, help="stop after this much simulation time")
     args, _ = parser.parse_known_args()

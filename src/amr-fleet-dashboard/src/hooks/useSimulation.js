@@ -2,11 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadAirport } from '../sim/airport.js';
 import { createSim } from '../sim/engine.js';
 import { createReplay } from '../sim/replay.js';
+import { createLive, LIVE_URL } from '../sim/live.js';
 
 const STEP = 0.1; // fixed simulation step, seconds
 const UI_PERIOD = 0.25; // how often React re-renders the panels, real seconds
 const BASE = import.meta.env.BASE_URL;
 export const PLANNED = 'planned';
+export const LIVE = 'live';
+// ?live=1 (or ?live=ws://host:port) opens the live view of a running fleet
+const liveParam = new URLSearchParams(window.location.search).get('live');
+const liveUrl = liveParam && liveParam.startsWith('ws') ? liveParam : LIVE_URL;
 
 /** Plain-data copy of what the panels need, so React never holds the mutable engine objects. */
 function takeSnapshot(sim) {
@@ -62,6 +67,7 @@ export function useSimulation({ seed = 11, demand: demand0 = 16, warmup = 2400 }
         simRef.current = s; setSim(s); setSnap(takeSnapshot(s));
         const want = new URLSearchParams(window.location.search).get('run');
         if (want) setInitial(want);
+        else if (liveParam) setInitial(LIVE);
       })
       .catch((e) => setError(String(e.message || e)));
     fetch(`${BASE}runs/index.json`).then((r) => (r.ok ? r.json() : [])).then(setRuns).catch(() => setRuns([]));
@@ -71,7 +77,11 @@ export function useSimulation({ seed = 11, demand: demand0 = 16, warmup = 2400 }
     if (!airport) return;
     setSourceState(id);
     let s;
-    if (id === PLANNED) {
+    if (simRef.current && simRef.current.close) simRef.current.close();   // the live feed's socket
+    if (id === LIVE) {
+      s = createLive({ airport, url: liveUrl });
+      setSpeed(1);
+    } else if (id === PLANNED) {
       s = createSim({ airport, seed, demand });
       s.warm(warmup);
       setSpeed(10);
@@ -87,7 +97,10 @@ export function useSimulation({ seed = 11, demand: demand0 = 16, warmup = 2400 }
     }
     simRef.current = s; setSim(s); setSnap(takeSnapshot(s)); setPlaying(true);
     const url = new URL(window.location.href);
-    if (id === PLANNED) url.searchParams.delete('run'); else url.searchParams.set('run', id);
+    url.searchParams.delete('live');
+    if (id === PLANNED) url.searchParams.delete('run');
+    else if (id === LIVE) { url.searchParams.delete('run'); url.searchParams.set('live', '1'); }
+    else url.searchParams.set('run', id);
     window.history.replaceState(null, '', url);
   }, [airport, seed, demand, warmup]);
 

@@ -10,9 +10,24 @@ Open-RMF nav graph over the SLAM map) and shows either source:
   ground truth where logged), Open-RMF statuses and issues, bag-run phases and the scenario's events, with a
   timeline.
 
-It shows a top-down map with views (whole airport, dock and depot, stands, reclaim), headline numbers, the state
-of every robot, stands and docks, a log, and two charts. Controls: play / pause, 1× / 3× / 10× / 30×, reset or
-restart, and the demand slider (simulation) or the timeline (replay).
+- **Live (T19):** the fleet that is running now, from fleet_monitor's live port (`ws://localhost:7879`). It
+  shows Open-RMF's poses, statuses and issues, and the bag runs. tools/run_scenario.sh starts the monitor with it.
+
+The **Fleet view** shows a top-down map with four views (whole airport, dock and depot, stands, reclaim), headline
+numbers, the state of every robot, stands and docks, a log, and two charts. Controls: play / pause, 1× / 3× / 10× /
+30×, reset or restart, and the demand slider (simulation) or the timeline (replay).
+
+Two more screens (T20):
+
+- **Performance:** every recorded run, checked by scenario_check against the T03 targets and T12 rules. It has the
+  checks failed by the T16 before/after pairs (9 → 3), bag runs done, run time against Open-RMF's plan and the
+  closest approach (Isaac Sim ground truth, with the 1.5 m limit). It also shows the pass / fail of each check per
+  run, and every run with a link to its replay.
+- **Speed test:** the planned 40-robot fleet asked for 6 to 42 bag runs an hour (1–4 h each, after a 30 min warm-up),
+  run in a web worker. It shows what the fleet delivers (about 28 an hour at most), run time, waiting, robots too
+  close, the longest hold on a lane, and the dispatcher's decision time against the T03 target of 10 ms (at most
+  0.2 ms; the dashboard's planning model, as Open-RMF does not log its planning time). It also shows how fast Isaac
+  Sim ran in each recorded run (0.14–0.36× real time).
 
 ```bash
 npm install
@@ -21,8 +36,12 @@ npm run build      # static files in dist/ (exports the data first)
 npm run test:sim   # headless 2-hour runs of the planned fleet: throughput, robots too close, stalls
 ```
 
-Links: `?run=<id>` opens a recorded run (ids in `public/runs/index.json`, e.g. `t16_tuning__belt_stopped_queue`),
-`&t=<s>` opens it at that sim time, and `?view=east|stands|south` picks the map view.
+Links:
+- `?run=<id>` opens a recorded run (ids in `public/runs/index.json`, e.g. `t16_tuning__belt_stopped_queue`), and
+  `&t=<s>` opens it at that sim time.
+- `?live=1` opens the live view; `?live=ws://host:port` uses another monitor.
+- `?view=east|stands|south` picks the map view.
+- `?screen=performance|speed` opens a screen; `&autorun=1` starts the speed test.
 
 ## Data
 
@@ -33,7 +52,8 @@ git:
 |---|---|
 | `data/airport.json` | `amr_rmf_maps/nav_graphs/0.yaml` (vertices, lanes, speed limits, mutex groups), `airside_layout.yaml` (stands, lanes), `amr_fleet_adapter/config/fleet_config.yaml` (limits, vicinity, action durations, battery model), `amr_navigation/config/nav2_template.yaml` (Nav2 speed and turn rate) |
 | `data/map.png` | `amr_navigation/maps/airport_v5` (SLAM map: walls and obstacles) |
-| `runs/index.json`, `runs/<id>.json` | each `docs/results/**/results.json` with bag runs (fleet_monitor), plus `sim_events.jsonl` (Isaac Sim ground-truth tracks) |
+| `runs/index.json`, `runs/<id>.json` | each `docs/results/**/results.json` with bag runs (fleet_monitor), plus `sim_events.jsonl` (Isaac Sim ground-truth tracks) and each run's checks from the scenario_check reports (T15, T16) |
+| `runs/criteria.json` | the checks and their limits (scenario_check) |
 
 Run it again (`npm run data`) after the nav graph changes or new runs are recorded.
 
@@ -46,6 +66,8 @@ src/
   sim/airport.js           the airport graph: lanes, mutex groups, stands, docks, bays, fastest routes; map views
   sim/engine.js            planned-fleet simulation (plain JS, no React, no DOM)
   sim/replay.js            replay of one recorded run, same shape as the simulation
+  sim/live.js              live view: fleet_monitor's snapshots, same shape again
+  sim/speedtest.worker.js  the speed test (web worker)
   hooks/useSimulation.js   loads the data, owns the current source, the clock, play/pause/speed/demand/seek
   components/
     MapCanvas.jsx          canvas host: sizing, map views, per-frame draw loop, click to select
@@ -55,6 +77,9 @@ src/
     SidePanels.jsx         robot states, stands and docks, robot grid + inspector
     LineChart.jsx          charts with hover (and a limit line)
     EventLog.jsx           dispatcher log / run log
+    Performance.jsx        performance screen (T20)
+    SpeedTest.jsx          speed-test screen (T20)
+    Charts.jsx             SVG bar and line charts for the two screens (legend, values, hover, limit lines)
   constants.js             state colours (from the deck legend) and formatters
   styles.css               theme tokens (light and dark) and layout
 ```

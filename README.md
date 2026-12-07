@@ -733,6 +733,21 @@ npm run test:sim   # headless 2-hour runs of the planned fleet: throughput, robo
 
 `?run=t16_tuning__robot_breakdown&t=150&view=east` opens a recorded run at 150 s, zoomed on the dock and depot.
 
+**Live view (T19).** fleet_monitor also serves the fleet's state on `ws://localhost:7879` (`--live-port`, 0 = off).
+Source "Live", or `?live=1`, shows the running fleet: Open-RMF's poses, statuses and issues, and the bag runs.
+
+**Performance and speed test (T20).** Two more screens:
+- **Performance:** every recorded run with its checks. The T16 pairs fail 9 → 3 checks, plus run time against the
+  plan, closest approaches and links to the replays.
+- **Speed test:** the planned fleet under 6 to 42 bag runs an hour. It delivers about 28 an hour at most, the single
+  hatch dock being the limit. The dispatcher's decision time is at most 0.2 ms, against the T03 target of 10 ms
+  (the dashboard's planning model; Open-RMF does not log its own).
+
+**Recordings: third view.** `tools/run_scenario.sh` videos (`--record` of the Isaac Sim bridge) now have a third
+view under the chase and overhead cameras: straight down on the whole airport (every robot, the aircraft and the
+terminal, north up), from a 60 mm lens about 780 m up, so tall objects barely lean. Frames are 1920 × 1620.
+`--record-top none` leaves it out.
+
 ## Run: RViz only (no Isaac Sim)
 
 ```bash

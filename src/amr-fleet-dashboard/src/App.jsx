@@ -6,12 +6,26 @@ import MapCanvas from './components/MapCanvas.jsx';
 import EventLog from './components/EventLog.jsx';
 import LineChart from './components/LineChart.jsx';
 import { StatePanel, StandsPanel, RobotPanel } from './components/SidePanels.jsx';
+import Performance from './components/Performance.jsx';
+import SpeedTest from './components/SpeedTest.jsx';
+
+const SCREENS = [['fleet', 'Fleet view'], ['performance', 'Performance'], ['speed', 'Speed test']];
 
 export default function App() {
   const {
     sim, snap, error, runs, source, setSource, playing, setPlaying, speed, setSpeed, demand, setDemand, seek, reset,
   } = useSimulation();
   const [selected, setSelected] = useState(null);
+  const [screen, setScreenState] = useState(() => {
+    const v = new URLSearchParams(window.location.search).get('screen'); // ?screen=performance|speed
+    return SCREENS.some(([k]) => k === v) ? v : 'fleet';
+  });
+  const setScreen = (k) => {
+    setScreenState(k);
+    const url = new URL(window.location.href);
+    if (k === 'fleet') url.searchParams.delete('screen'); else url.searchParams.set('screen', k);
+    window.history.replaceState(null, '', url);
+  };
 
   // spacebar toggles play / pause
   useEffect(() => {
@@ -41,8 +55,30 @@ export default function App() {
   const onSource = (id) => { setSelected(null); setSource(id); };
   const onReset = () => { reset(); if (!replay) setSelected(null); };
 
+  const tabs = (
+    <div className="tabs" role="tablist" aria-label="Screens">
+      {SCREENS.map(([k, label]) => (
+        <button key={k} type="button" role="tab" aria-selected={screen === k} onClick={() => setScreen(k)}>{label}</button>
+      ))}
+    </div>
+  );
+  if (screen !== 'fleet') {
+    return (
+      <div className="wrap">
+        <div className="ctlbar">
+          <div className="title"><h1>AMR Fleet Dashboard</h1><div className="sub">iw_hub fleet · Isaac Sim airport · {screen === 'performance' ? 'recorded runs, checked' : 'planned fleet under load'}</div></div>
+          {tabs}
+        </div>
+        {screen === 'performance'
+          ? <Performance runs={runs} onOpenRun={(id) => { onSource(id); setScreen('fleet'); }} />
+          : <SpeedTest airport={sim.A} runs={runs} />}
+      </div>
+    );
+  }
+
   return (
     <div className="wrap">
+      {tabs}
       <ControlBar
         runs={runs} source={source} onSource={onSource} mode={snap.mode} fleetSize={sim.A.bays.length}
         playing={playing} onPlayPause={() => setPlaying((p) => !p)}

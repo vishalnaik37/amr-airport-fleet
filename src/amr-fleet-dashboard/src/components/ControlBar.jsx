@@ -1,5 +1,5 @@
 import { SPEEDS, mmss } from '../constants.js';
-import { PLANNED } from '../hooks/useSimulation.js';
+import { LIVE, PLANNED } from '../hooks/useSimulation.js';
 
 /** Source picker, play / pause, speed, and the demand slider (simulation) or the timeline (replay). */
 export default function ControlBar({ runs, source, onSource, mode, playing, onPlayPause, speed, onSpeed, onReset,
@@ -11,7 +11,7 @@ export default function ControlBar({ runs, source, onSource, mode, playing, onPl
       <div className="title">
         <h1>AMR Fleet Dashboard</h1>
         <div className="sub">
-          iw_hub fleet · Isaac Sim airport · {mode === 'replay' ? 'replay of a recorded Open-RMF run' : `simulated plan of ${fleetSize} robots`}
+          iw_hub fleet · Isaac Sim airport · {mode === 'replay' ? 'replay of a recorded Open-RMF run' : mode === 'live' ? 'live from Open-RMF' : `simulated plan of ${fleetSize} robots`}
         </div>
       </div>
 
@@ -19,6 +19,7 @@ export default function ControlBar({ runs, source, onSource, mode, playing, onPl
         <span className="eyebrow">Show</span>
         <select id="source" value={source} onChange={(e) => onSource(e.target.value)}>
           <option value={PLANNED}>Planned fleet: {fleetSize} robots (simulation)</option>
+          <option value={LIVE}>Live: the running Open-RMF fleet (fleet_monitor)</option>
           {Object.entries(groups).map(([task, list]) => (
             <optgroup key={task} label={`Recorded runs, ${task}`}>
               {list.map((r) => (
@@ -31,7 +32,7 @@ export default function ControlBar({ runs, source, onSource, mode, playing, onPl
         </select>
       </label>
 
-      <div className="ctl">
+      {mode !== 'live' && <div className="ctl">
         <button type="button" className="primary" onClick={onPlayPause} aria-label={playing ? 'Pause' : 'Play'}>
           {playing ? 'Pause' : 'Play'}
         </button>
@@ -41,9 +42,14 @@ export default function ControlBar({ runs, source, onSource, mode, playing, onPl
           ))}
         </div>
         <button type="button" onClick={onReset}>{mode === 'replay' ? 'Restart' : 'Reset'}</button>
-      </div>
+      </div>}
 
-      {mode === 'replay' ? (
+      {mode === 'live' ? (
+        <div className="ctl">
+          <span className="live" data-on={t > 0 ? '1' : '0'}><span className="dot" /><span>{t > 0 ? 'Live' : 'Waiting for fleet_monitor'}</span></span>
+          <span className="clock">{mmss(t)}</span>
+        </div>
+      ) : mode === 'replay' ? (
         <label className="ctl" htmlFor="timeline">
           <span className="eyebrow">Time</span>
           <input id="timeline" type="range" min="0" max={Math.round(duration)} step="1" value={Math.round(t)}

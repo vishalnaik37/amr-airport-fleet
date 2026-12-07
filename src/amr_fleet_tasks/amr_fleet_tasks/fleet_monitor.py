@@ -11,6 +11,10 @@ It writes <out>/results.json (every task with its status changes and phase times
 battery, closest approach between robots) and <out>/index.html (the same as tables and tracks on the nav graph).
 Times are simulation seconds (RMF runs on Isaac Sim's /clock).
 
+Live view (T19): with --live-port (default 7879; 0 = off) the monitor also serves the fleet's current state to
+browsers: the dashboard (src/amr-fleet-dashboard, source "Live") connects to ws://localhost:7879 and gets a snapshot
+twice a second: every robot's pose, battery, status and issues, and the bag runs with their phases.
+
 Problem scenarios (T14): --events reads the JSON-lines logs of the Isaac Sim bridge (--scenario-log) and of
 scenario_runner (--log), and the report adds the scenario's events (also marked on the map) and the closest any robot
 came to an obstacle, avatar or other robot (ground truth from Isaac Sim). --title sets the report's heading.
@@ -117,6 +121,79 @@ class WebsocketServer(threading.Thread):
             conn.close()
 
 
+class LiveServer(threading.Thread):
+    """Pushes snapshot() as a JSON text frame to every connected browser, `rate` times a second (server to client
+    frames are not masked). Clients only listen; a client that is gone is dropped on the next send."""
+
+    def __init__(self, port, snapshot, rate=2.0):
+        super().__init__(daemon=True)
+        self.port, self.snapshot, self.period = port, snapshot, 1.0 / rate
+        self.conns, self.lock = [], threading.Lock()
+        self.srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)     # bound here, so a busy port is reported
+        self.srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.srv.bind(('0.0.0.0', self.port))
+        self.srv.listen(8)
+
+    def run(self):
+        threading.Thread(target=self._push, daemon=True).start()
+        while True:
+            conn, _ = self.srv.accept()
+            threading.Thread(target=self._accept, args=(conn,), daemon=True).start()
+
+    def _accept(self, conn):
+        try:
+            conn.settimeout(5.0)
+            buf = b''
+            while b'\r\n\r\n' not in buf:
+                chunk = conn.recv(4096)
+                if not chunk:
+                    conn.close()
+                    return
+                buf += chunk
+            key = re.search(rb'Sec-WebSocket-Key:\s*(\S+)', buf, re.I)
+            if key is None:
+                conn.sendall(b'HTTP/1.1 400 Bad Request\r\n\r\n')
+                conn.close()
+                return
+            accept = base64.b64encode(hashlib.sha1(key.group(1) + GUID).digest())
+            conn.sendall(b'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                         b'Sec-WebSocket-Accept: ' + accept + b'\r\n\r\n')
+            conn.settimeout(2.0)
+            with self.lock:
+                self.conns.append(conn)
+        except OSError:
+            conn.close()
+
+    @staticmethod
+    def frame(text):
+        data = text.encode('utf-8')
+        n = len(data)
+        head = bytes([0x81, n]) if n < 126 else (bytes([0x81, 126]) + struct.pack('>H', n) if n < 65536
+                                                 else bytes([0x81, 127]) + struct.pack('>Q', n))
+        return head + data
+
+    def _push(self):
+        while True:
+            time.sleep(self.period)
+            with self.lock:
+                conns = list(self.conns)
+            if not conns:
+                continue
+            try:
+                msg = self.frame(json.dumps(self.snapshot(), separators=(',', ':')))
+            except Exception as e:  # noqa: BLE001  never stop the feed for one bad snapshot
+                print(f'fleet_monitor: live snapshot failed: {e}', file=sys.stderr, flush=True)
+                continue
+            for c in conns:
+                try:
+                    c.sendall(msg)
+                except OSError:
+                    with self.lock:
+                        if c in self.conns:
+                            self.conns.remove(c)
+                    c.close()
+
+
 class Recorder:
     def __init__(self, nav_graph):
         self.lock = threading.Lock()
@@ -210,6 +287,19 @@ class Recorder:
                            if ph.get('unix_millis_finish_time') else None})
         if phases:
             task['phases'] = phases
+
+    def snapshot(self):
+        """The fleet now, for the live view: robots and bag runs, in simulation seconds."""
+        with self.lock:
+            robots = {n: {'pose': r.get('pose'), 'battery': r.get('battery'), 'status': (r['statuses'][-1][1]
+                          if r.get('statuses') else None), 'task_id': r.get('task_id', ''), 'issues': r.get('issues', []),
+                          'distance_m': round(r.get('distance_m', 0.0), 1)}
+                      for n, r in self.robots.items() if r.get('pose')}
+            tasks = [{k: t.get(k) for k in ('id', 'category', 'detail', 'status', 'robot', 'labels', 'phases',
+                                             'start_time_s', 'finish_time_s', 'original_estimate_s', 'first_seen_s')}
+                     for t in self.tasks.values()]
+            return {'type': 'snapshot', 't': self.t(), 'robots': robots, 'tasks': tasks, 'messages': dict(self.counts),
+                    'started': self.started, 'title': self.title}
 
     def min_separation(self):
         """(distance, robot a, robot b, time) of the closest approach while at least one of the two is working
@@ -445,6 +535,8 @@ def phase_text(p):
 def main(argv=sys.argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--port', type=int, default=7878)
+    ap.add_argument('--live-port', type=int, default=7879,
+                    help='serve the fleet state to the dashboard\'s live view on this port (0 = off)')
     ap.add_argument('--out', default=os.path.join(os.environ.get('PWD', '.'), 'docs', 'results', 't13_rmf'))
     ap.add_argument('--tasks', type=int, default=0, help='stop once this many bag runs have finished and every '
                                                          'robot is idle and still (0 = run until Ctrl-C or --timeout)')
@@ -485,6 +577,12 @@ def main(argv=sys.argv):
         return
     server = WebsocketServer(a.port, rec.handle)
     server.start()
+    if a.live_port:
+        try:
+            LiveServer(a.live_port, rec.snapshot).start()
+            print(f'fleet_monitor: live view on ws://localhost:{a.live_port} (dashboard source "Live")', flush=True)
+        except OSError as e:
+            print(f'fleet_monitor: no live view: port {a.live_port}: {e}', flush=True)
     t0 = time.time()
     print(f'fleet_monitor: listening on ws://localhost:{a.port}, writing {a.out}', flush=True)
     stop = threading.Event()
