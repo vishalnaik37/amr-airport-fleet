@@ -1,0 +1,4 @@
+{"t": 80.08, "action": "scenario", "detail": "two_robots_meeting: 2 bag runs, 0 fleet events"}
+{"t": 80.08, "action": "task", "task": "compose.dispatch-0", "detail": "departure bags DEP305 makeup_1 -> B2_load: accepted as task compose.dispatch-0"}
+{"t": 80.08, "action": "task", "task": "compose.dispatch-1", "detail": "departure bags DEP306 makeup_1 -> C3_load: accepted as task compose.dispatch-1"}
+{"t": 80.45, "action": "finish", "detail": "all bag runs sent and fleet events over"}

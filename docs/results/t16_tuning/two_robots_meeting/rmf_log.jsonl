@@ -1,0 +1,14 @@
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 0.0}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 30.3}
+{"kind": "dock_wait", "robot": "iw_hub_2", "msg": "Waiting to lock mutex groups [dock_hatch] for robot [iw_hub_fleet/iw_hub_2]", "wall_s": 78.9}
+{"kind": "dock_locked", "robot": "iw_hub_2", "msg": "Finished locking mutexes [dock_hatch] for [iw_hub_fleet/iw_hub_2]", "wall_s": 79.8}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 91.8}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 91.8}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 133.8}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 133.8}
+{"kind": "dock_wait", "robot": "iw_hub_1", "msg": "Waiting to lock mutex groups [dock_hatch] for robot [iw_hub_fleet/iw_hub_1]", "wall_s": 169.6}
+{"kind": "dock_locked", "robot": "iw_hub_1", "msg": "Finished locking mutexes [dock_hatch] for [iw_hub_fleet/iw_hub_1] and plan is unchanged after waiting", "wall_s": 566.1}
+{"kind": "negotiation", "robot": null, "msg": "[rmf_traffic_schedule-31] Require negotiation for: 0 1", "wall_s": null}
+{"kind": "negotiation_resolved", "robot": null, "msg": "Resolved negotiation [0]: 1:1 0:1", "wall_s": 731.3}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 1706.3}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 1843.3}

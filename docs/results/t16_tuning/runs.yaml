@@ -10,6 +10,8 @@ runs:
   - {scenario: belt_stopped_queue, label: "after (T16)", dir: belt_stopped_queue}
   - {scenario: robot_breakdown, label: "before (T15)", dir: ../t15_tests/robot_breakdown}
   - {scenario: robot_breakdown, label: "after (T16)", dir: robot_breakdown}
+  - {scenario: two_robots_meeting, label: "before (T15)", dir: ../t15_tests/two_robots_meeting}
+  - {scenario: two_robots_meeting, label: "after (T16)", dir: two_robots_meeting}
   - {scenario: "baseline: departure to C3", label: "before (T15)", dir: ../t15_tests/baseline_departure_c3}
   - {scenario: "baseline: departure to C3", label: "after (T16)", dir: baseline_departure_c3}
 fixes:
@@ -30,8 +32,12 @@ fixes:
       robot_client_api: on a Nav2 success more than goal_tolerance (0.5 m) from the goal by AMCL, re-send the goal
       while retries are left, then accept within accept_tolerance (1.0 m), else fail the step so Open-RMF is told.
     before: "belt_stopped_queue: iw_hub_1 0.62 m off makeup_1 stood 'working' until the 90 min timeout"
-    after: "pending"
-    result: open
+    after: >-
+      No T16 run hit the case: every Nav2 goal ended within 0.5 m, and belt_stopped_queue finished both runs.
+      Tested without the simulation in src/amr_fleet_adapter/test/test_navigation_result.py (4 tests pass): the T15
+      case, 0.62 m off, is re-sent and then accepted within 1.0 m; 1.4 m off with no retries left fails, so
+      Open-RMF is told.
+    result: "fixed: unit test"
   - id: F3
     title: A robot that cannot move stays 'working' in Open-RMF
     change: >-
@@ -66,9 +72,13 @@ fixes:
       Not fixed: with the dock queue the waiting robot now always stops at the same place, (67, 50) on Lane 1, so the
       outcome no longer depends on timing, but it still blocks westbound Lane 1 traffic. A painted waiting bay off
       Lane 1 is needed in the scene.
-    before: "two_robots_meeting: waited on Lane 1 at x 66.4-66.7; C3 departure +568 / +193 s"
-    after: "pending"
-    result: open
+    before: "two_robots_meeting: waited on Lane 1 at x 66.4-66.8; two failed negotiations in T14; C3 departure +568 / +193 s"
+    after: >-
+      two_robots_meeting: the second robot waited 135 s at the planned spot, x 67 on Lane 1, while the first used
+      the dock zone; one negotiation, none failed. The C3 departure took 557 s, +168 s on the undisturbed 389 s.
+      The outcome no longer depends on timing, but the robot still waits on the only westbound lane (a waiting
+      bay off Lane 1 is needed in the scene). Closest 1.98 m (Isaac Sim).
+    result: partly
   - id: F7
     title: Robots leave the lanes in normal driving
     change: >-

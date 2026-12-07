@@ -293,6 +293,557 @@
    }
   },
   {
+   "scenario": "robot_breakdown",
+   "label": "before (T15)",
+   "dir": "../t15_tests/robot_breakdown",
+   "href": "../t15_tests/robot_breakdown/index.html",
+   "video": null,
+   "summary": {
+    "bag_runs": 2,
+    "completed": 2,
+    "mean_run_s": 742.1,
+    "distance_m": 796.5,
+    "robots": 2,
+    "min_separation_m": 3.16,
+    "min_separation_pair": "iw_hub_1 / iw_hub_2",
+    "min_separation_at_s": 13.9,
+    "sim_duration_s": 1224.9,
+    "wall_duration_s": 3601.5,
+    "messages": {
+     "fleet_state_update": 3592,
+     "task_state_update": 4062,
+     "task_log_update": 4060
+    },
+    "started": "2026-12-06 14:08",
+    "real_time_factor": 0.34,
+    "title": "Robot breakdown",
+    "description": "Two bag runs are sent together: an arrival from C3 and a departure to B2. The first robot to pass x 50 on Lane 1 breaks down there (its drive stops dead; sensors keep working) and is repaired after 5 minutes. The other robot comes along Lane 1 later on its way to B2 and finds the broken robot in its lane. The LiDARs do not see other robots (T26), so only Open-RMF knows it is there. Question for T15: does Open-RMF notice the robot has stopped, hold or re-route the second robot, and re-assign or resume the broken robot's task after the repair?"
+   },
+   "check": {
+    "track_source": "poses reported to Open-RMF (AMCL)",
+    "runs": [
+     {
+      "task": "arrival bags ARR304 C3_load -> reclaim_1",
+      "robot": "iw_hub_2",
+      "status": "completed",
+      "run_s": 903.0,
+      "baseline_s": 636.2,
+      "late_s": 266.8,
+      "rmf_estimate_s": 464.9
+     },
+     {
+      "task": "departure bags DEP304 makeup_1 -> B2_load",
+      "robot": "iw_hub_1",
+      "status": "completed",
+      "run_s": 581.5,
+      "baseline_s": 403.5,
+      "late_s": 178.0,
+      "rmf_estimate_s": 297.0
+     }
+    ],
+    "robots": {
+     "iw_hub_1": {
+      "max_off_lane_m": 0.53,
+      "max_off_lane_at": [
+       39.2,
+       59.84,
+       56.13
+      ],
+      "off_lane_s": 0.0,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 310.9,
+      "amcl_error_mean_m": null,
+      "amcl_error_max_m": null
+     },
+     "iw_hub_2": {
+      "max_off_lane_m": 0.31,
+      "max_off_lane_at": [
+       697.8,
+       104.69,
+       34.88
+      ],
+      "off_lane_s": 0.0,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 485.6,
+      "amcl_error_mean_m": null,
+      "amcl_error_max_m": null
+     }
+    },
+    "closest": [
+     {
+      "kind": "robots",
+      "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)",
+      "metres": 2.99,
+      "clearance_m": 2.99,
+      "speed_mps": null,
+      "t": 14.25,
+      "robot": "iw_hub_1,iw_hub_2",
+      "at": [
+       57.0,
+       57.5
+      ]
+     }
+    ],
+    "events": [
+     {
+      "t": 51.07,
+      "action": "start",
+      "event": "robot_breaks_down_on_lane_1",
+      "do": "breakdown",
+      "robot": "iw_hub_2",
+      "at": [
+       51.46,
+       50.3
+      ],
+      "detail": "iw_hub_2 breaks down: drive stopped, ignores /cmd_vel"
+     },
+     {
+      "t": 351.15,
+      "action": "end",
+      "event": "robot_breaks_down_on_lane_1",
+      "do": "breakdown",
+      "robot": "iw_hub_2",
+      "at": [
+       51.27,
+       50.3
+      ],
+      "detail": "iw_hub_2 repaired"
+     }
+    ],
+    "rmf_log": {
+     "waiting_for_traffic": 7,
+     "done_waiting": 2,
+     "negotiation": 1,
+     "negotiation_resolved": 1,
+     "replan_delayed": 5,
+     "nav_retry": 1
+    },
+    "verdict": {
+     "done": true,
+     "lanes": true,
+     "contact": true,
+     "people": null,
+     "obstacles": null,
+     "robots": true,
+     "rmf_told": false
+    },
+    "notes": {
+     "done": "2/2 completed",
+     "lanes": "max 0.53 m off, no wrong way",
+     "contact": "none",
+     "people": "not in this scenario",
+     "obstacles": "not in this scenario",
+     "robots": "centres 2.99 m apart",
+     "rmf_told": "iw_hub_2 could not move but stayed 'working' in Open-RMF, no issue raised"
+    }
+   }
+  },
+  {
+   "scenario": "robot_breakdown",
+   "label": "after (T16)",
+   "dir": "robot_breakdown",
+   "href": "robot_breakdown/index.html",
+   "video": "robot_breakdown/robot_breakdown.mp4",
+   "summary": {
+    "bag_runs": 2,
+    "completed": 2,
+    "mean_run_s": 830.1,
+    "distance_m": 794.3,
+    "robots": 2,
+    "min_separation_m": 3.18,
+    "min_separation_pair": "iw_hub_1 / iw_hub_2",
+    "min_separation_at_s": 14.9,
+    "sim_duration_s": 1353.0,
+    "wall_duration_s": 4416.0,
+    "messages": {
+     "fleet_state_update": 4407,
+     "task_state_update": 4963,
+     "task_log_update": 4961,
+     "fleet_log_update": 2
+    },
+    "started": "2026-12-07 12:04",
+    "real_time_factor": 0.31,
+    "title": "Robot breakdown",
+    "description": "Two bag runs are sent together: an arrival from C3 and a departure to B2. The first robot to pass x 50 on Lane 1 breaks down there (its drive stops dead; sensors keep working) and is repaired after 5 minutes. The other robot comes along Lane 1 later on its way to B2 and finds the broken robot in its lane. The LiDARs do not see other robots (T26), so only Open-RMF knows it is there. Question for T15: does Open-RMF notice the robot has stopped, hold or re-route the second robot, and re-assign or resume the broken robot's task after the repair?"
+   },
+   "check": {
+    "track_source": "Isaac Sim ground truth",
+    "runs": [
+     {
+      "task": "arrival bags ARR304 C3_load -> reclaim_1",
+      "robot": "iw_hub_2",
+      "status": "completed",
+      "run_s": 1025.1,
+      "baseline_s": 636.2,
+      "late_s": 388.9,
+      "rmf_estimate_s": 679.0
+     },
+     {
+      "task": "departure bags DEP304 makeup_1 -> B2_load",
+      "robot": "iw_hub_1",
+      "status": "completed",
+      "run_s": 635.3,
+      "baseline_s": 403.5,
+      "late_s": 231.8,
+      "rmf_estimate_s": 435.0
+     }
+    ],
+    "robots": {
+     "iw_hub_1": {
+      "max_off_lane_m": 0.29,
+      "max_off_lane_at": [
+       194.85,
+       63.79,
+       31.24
+      ],
+      "off_lane_s": 0.0,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 309.7,
+      "amcl_error_mean_m": 0.13,
+      "amcl_error_max_m": 0.46
+     },
+     "iw_hub_2": {
+      "max_off_lane_m": 0.49,
+      "max_off_lane_at": [
+       502.93,
+       28.69,
+       83.92
+      ],
+      "off_lane_s": 0.0,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 484.6,
+      "amcl_error_mean_m": 0.19,
+      "amcl_error_max_m": 0.65
+     }
+    },
+    "closest": [
+     {
+      "kind": "robots",
+      "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)",
+      "metres": 3.12,
+      "clearance_m": 3.12,
+      "speed_mps": null,
+      "t": 1354.12,
+      "robot": "iw_hub_1,iw_hub_2",
+      "at": [
+       56.91,
+       57.51
+      ]
+     }
+    ],
+    "events": [
+     {
+      "t": 51.77,
+      "action": "start",
+      "event": "robot_breaks_down_on_lane_1",
+      "do": "breakdown",
+      "robot": "iw_hub_2",
+      "at": [
+       51.46,
+       50.31
+      ],
+      "detail": "iw_hub_2 breaks down: drive stopped, ignores /cmd_vel"
+     },
+     {
+      "t": 351.85,
+      "action": "end",
+      "event": "robot_breaks_down_on_lane_1",
+      "do": "breakdown",
+      "robot": "iw_hub_2",
+      "at": [
+       51.27,
+       50.31
+      ],
+      "detail": "iw_hub_2 repaired"
+     }
+    ],
+    "rmf_log": {
+     "waiting_for_traffic": 6,
+     "done_waiting": 1,
+     "dock_wait": 3,
+     "dock_locked": 3,
+     "robot_stuck": 1,
+     "negotiation": 1,
+     "negotiation_resolved": 1,
+     "replan_delayed": 5,
+     "nav_retry": 1,
+     "robot_moving_again": 1
+    },
+    "verdict": {
+     "done": true,
+     "lanes": true,
+     "contact": true,
+     "people": null,
+     "obstacles": null,
+     "robots": true,
+     "rmf_told": true
+    },
+    "notes": {
+     "done": "2/2 completed",
+     "lanes": "max 0.49 m off, no wrong way",
+     "contact": "none",
+     "people": "not in this scenario",
+     "obstacles": "not in this scenario",
+     "robots": "centres 3.12 m apart",
+     "rmf_told": "reported"
+    }
+   }
+  },
+  {
+   "scenario": "two_robots_meeting",
+   "label": "before (T15)",
+   "dir": "../t15_tests/two_robots_meeting",
+   "href": "../t15_tests/two_robots_meeting/index.html",
+   "video": "../t15_tests/two_robots_meeting/two_robots_meeting.mp4",
+   "summary": {
+    "bag_runs": 2,
+    "completed": 2,
+    "mean_run_s": 466.8,
+    "distance_m": 573.1,
+    "robots": 2,
+    "min_separation_m": 3.14,
+    "min_separation_pair": "iw_hub_1 / iw_hub_2",
+    "min_separation_at_s": 14.2,
+    "sim_duration_s": 685.1,
+    "wall_duration_s": 1995.3,
+    "messages": {
+     "fleet_state_update": 1985,
+     "task_state_update": 2476,
+     "task_log_update": 2474
+    },
+    "started": "2026-12-06 23:18",
+    "real_time_factor": 0.34,
+    "title": "Two robots meeting",
+    "description": "Two departure runs from makeup_1 are sent together (to B2 and to C3), so both robots need the one make-up dock at the end of the 25 m two-way loading lane (x 63.5, y 25..50). One robot loads while the other has to wait; the first then comes back up the loading lane as the second goes down it. The LiDARs do not see other robots (T26), so only the Open-RMF traffic schedule keeps them apart. Question for T15: does Open-RMF hold the second robot clear of the lane until the first is out, or do they meet head-on (deadlock, or too close)?"
+   },
+   "check": {
+    "track_source": "Isaac Sim ground truth",
+    "runs": [
+     {
+      "task": "departure bags DEP305 makeup_1 -> B2_load",
+      "robot": "iw_hub_2",
+      "status": "completed",
+      "run_s": 407.3,
+      "baseline_s": 403.5,
+      "late_s": 3.8,
+      "rmf_estimate_s": 297.0
+     },
+     {
+      "task": "departure bags DEP306 makeup_1 -> C3_load",
+      "robot": "iw_hub_1",
+      "status": "completed",
+      "run_s": 526.6,
+      "baseline_s": 389.2,
+      "late_s": 137.4,
+      "rmf_estimate_s": 228.2
+     }
+    ],
+    "robots": {
+     "iw_hub_1": {
+      "max_off_lane_m": 1.66,
+      "max_off_lane_at": [
+       85.48,
+       66.3,
+       55.66
+      ],
+      "off_lane_s": 13.9,
+      "wrong_way_m": 1.6,
+      "wrong_way_at": [
+       100.65,
+       66.3,
+       50.14
+      ],
+      "distance_m": 272.8,
+      "amcl_error_mean_m": 0.19,
+      "amcl_error_max_m": 0.68
+     },
+     "iw_hub_2": {
+      "max_off_lane_m": 1.14,
+      "max_off_lane_at": [
+       610.73,
+       62.14,
+       56.01
+      ],
+      "off_lane_s": 4.7,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 300.3,
+      "amcl_error_mean_m": 0.17,
+      "amcl_error_max_m": 0.64
+     }
+    },
+    "closest": [
+     {
+      "kind": "robots",
+      "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)",
+      "metres": 2.09,
+      "clearance_m": 2.09,
+      "speed_mps": null,
+      "t": 668.25,
+      "robot": "iw_hub_1,iw_hub_2",
+      "at": [
+       59.27,
+       55.41
+      ]
+     }
+    ],
+    "events": [],
+    "rmf_log": {
+     "waiting_for_traffic": 12,
+     "done_waiting": 11,
+     "negotiation": 1,
+     "negotiation_resolved": 1,
+     "replan_delayed": 1
+    },
+    "verdict": {
+     "done": true,
+     "lanes": false,
+     "contact": true,
+     "people": null,
+     "obstacles": null,
+     "robots": true,
+     "rmf_told": null
+    },
+    "notes": {
+     "done": "2/2 completed",
+     "lanes": "iw_hub_1 1.66 m off at (66.3, 55.66), t 85 s, 1.6 m wrong way; iw_hub_2 1.14 m off at (62.14, 56.01), t 611 s",
+     "contact": "none",
+     "people": "not in this scenario",
+     "obstacles": "not in this scenario",
+     "robots": "centres 2.09 m apart",
+     "rmf_told": "no robot was stuck"
+    }
+   }
+  },
+  {
+   "scenario": "two_robots_meeting",
+   "label": "after (T16)",
+   "dir": "two_robots_meeting",
+   "href": "two_robots_meeting/index.html",
+   "video": "two_robots_meeting/two_robots_meeting.mp4",
+   "summary": {
+    "bag_runs": 2,
+    "completed": 2,
+    "mean_run_s": 512.5,
+    "distance_m": 525.7,
+    "robots": 2,
+    "min_separation_m": 2.95,
+    "min_separation_pair": "iw_hub_1 / iw_hub_2",
+    "min_separation_at_s": 86.5,
+    "sim_duration_s": 897.3,
+    "wall_duration_s": 2836.3,
+    "messages": {
+     "fleet_state_update": 2786,
+     "task_state_update": 2998,
+     "task_log_update": 2996
+    },
+    "started": "2026-12-07 13:18",
+    "real_time_factor": 0.32,
+    "title": "Two robots meeting",
+    "description": "Two departure runs from makeup_1 are sent together (to B2 and to C3), so both robots need the one make-up dock at the end of the 25 m two-way loading lane (x 63.5, y 25..50). One robot loads while the other has to wait; the first then comes back up the loading lane as the second goes down it. The LiDARs do not see other robots (T26), so only the Open-RMF traffic schedule keeps them apart. Question for T15: does Open-RMF hold the second robot clear of the lane until the first is out, or do they meet head-on (deadlock, or too close)?"
+   },
+   "check": {
+    "track_source": "Isaac Sim ground truth",
+    "runs": [
+     {
+      "task": "departure bags DEP305 makeup_1 -> B2_load",
+      "robot": "iw_hub_2",
+      "status": "completed",
+      "run_s": 467.9,
+      "baseline_s": 403.5,
+      "late_s": 64.4,
+      "rmf_estimate_s": 435.0
+     },
+     {
+      "task": "departure bags DEP306 makeup_1 -> C3_load",
+      "robot": "iw_hub_1",
+      "status": "completed",
+      "run_s": 556.8,
+      "baseline_s": 389.2,
+      "late_s": 167.6,
+      "rmf_estimate_s": 336.7
+     }
+    ],
+    "robots": {
+     "iw_hub_1": {
+      "max_off_lane_m": 0.74,
+      "max_off_lane_at": [
+       288.85,
+       64.77,
+       50.74
+      ],
+      "off_lane_s": 2.8,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 227.7,
+      "amcl_error_mean_m": 0.14,
+      "amcl_error_max_m": 0.5
+     },
+     "iw_hub_2": {
+      "max_off_lane_m": 0.32,
+      "max_off_lane_at": [
+       252.05,
+       63.82,
+       32.86
+      ],
+      "off_lane_s": 0.0,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 298.0,
+      "amcl_error_mean_m": 0.14,
+      "amcl_error_max_m": 0.4
+     }
+    },
+    "closest": [
+     {
+      "kind": "robots",
+      "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)",
+      "metres": 1.98,
+      "clearance_m": 1.98,
+      "speed_mps": null,
+      "t": 878.6,
+      "robot": "iw_hub_1,iw_hub_2",
+      "at": [
+       59.24,
+       55.53
+      ]
+     }
+    ],
+    "events": [],
+    "rmf_log": {
+     "waiting_for_traffic": 4,
+     "done_waiting": 3,
+     "dock_wait": 2,
+     "dock_locked": 2,
+     "negotiation": 1,
+     "negotiation_resolved": 1,
+     "replan_delayed": 1
+    },
+    "verdict": {
+     "done": true,
+     "lanes": false,
+     "contact": true,
+     "people": null,
+     "obstacles": null,
+     "robots": true,
+     "rmf_told": null
+    },
+    "notes": {
+     "done": "2/2 completed",
+     "lanes": "iw_hub_1 0.74 m off at (64.77, 50.74), t 289 s",
+     "contact": "none",
+     "people": "not in this scenario",
+     "obstacles": "not in this scenario",
+     "robots": "centres 1.98 m apart",
+     "rmf_told": "no robot was stuck"
+    }
+   }
+  },
+  {
    "scenario": "baseline: departure to C3",
    "label": "before (T15)",
    "dir": "../t15_tests/baseline_departure_c3",
@@ -514,16 +1065,16 @@
    "title": "A task stays stuck for good after Nav2 says \"reached\"",
    "change": "robot_client_api: on a Nav2 success more than goal_tolerance (0.5 m) from the goal by AMCL, re-send the goal while retries are left, then accept within accept_tolerance (1.0 m), else fail the step so Open-RMF is told.",
    "before": "belt_stopped_queue: iw_hub_1 0.62 m off makeup_1 stood 'working' until the 90 min timeout",
-   "after": "pending",
-   "result": "open"
+   "after": "No T16 run hit the case: every Nav2 goal ended within 0.5 m, and belt_stopped_queue finished both runs. Tested without the simulation in src/amr_fleet_adapter/test/test_navigation_result.py (4 tests pass): the T15 case, 0.62 m off, is re-sent and then accepted within 1.0 m; 1.4 m off with no retries left fails, so Open-RMF is told.",
+   "result": "fixed: unit test"
   },
   {
    "id": "F3",
    "title": "A robot that cannot move stays 'working' in Open-RMF",
    "change": "Adapter watchdog: no 0.3 m of progress in 45 s while navigating raises an Open-RMF issue (robot_stuck, error tier) and sets the robot's status to error; resolved once it has moved 0.5 m.",
    "before": "robot_breakdown: no error or issue for the 300 s down; next robot held 152 s, +178 / +183 s late",
-   "after": "pending",
-   "result": "open"
+   "after": "robot_breakdown: Open-RMF shows iw_hub_2 as error with a robot_stuck issue 45 s after the breakdown (96.5 s) and working again 1 s after the repair (353 s). The next robot was still held 153 s, 6 m behind: Lane 1 is the only westbound lane, so there is no way round, and Open-RMF does not re-assign the task. Runs are 54 s longer than in T15 because of the stand-lane speed limit (F5).",
+   "result": "partly"
   },
   {
    "id": "F4",
@@ -545,9 +1096,9 @@
    "id": "F6",
    "title": "A robot waiting for the dock stands on Lane 1",
    "change": "Not fixed: with the dock queue the waiting robot now always stops at the same place, (67, 50) on Lane 1, so the outcome no longer depends on timing, but it still blocks westbound Lane 1 traffic. A painted waiting bay off Lane 1 is needed in the scene.",
-   "before": "two_robots_meeting: waited on Lane 1 at x 66.4-66.7; C3 departure +568 / +193 s",
-   "after": "pending",
-   "result": "open"
+   "before": "two_robots_meeting: waited on Lane 1 at x 66.4-66.8; two failed negotiations in T14; C3 departure +568 / +193 s",
+   "after": "two_robots_meeting: the second robot waited 135 s at the planned spot, x 67 on Lane 1, while the first used the dock zone; one negotiation, none failed. The C3 departure took 557 s, +168 s on the undisturbed 389 s. The outcome no longer depends on timing, but the robot still waits on the only westbound lane (a waiting bay off Lane 1 is needed in the scene). Closest 1.98 m (Isaac Sim).",
+   "result": "partly"
   },
   {
    "id": "F7",
