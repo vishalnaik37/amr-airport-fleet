@@ -672,6 +672,26 @@ per hour (needs a timetable run, T25 / T27). Test bench: a Nav2 bringup hung or 
 was relaunched (once three times in a row, so that run was repeated); the fleet adapter exits with an error when
 stopped; the simulation runs at about 0.34× real time.
 
+## Fleet dashboard (task T19)
+
+[src/amr-fleet-dashboard](src/amr-fleet-dashboard/README.md) is a React + Vite web dashboard (Node 18+, not a ROS
+package). It draws the real airport: the Open-RMF nav graph over the SLAM map, with Lane 1 running west and Lane 2
+east, makeup_1 at the hatch, reclaim_1, and the 40 bays with chargers. It shows two sources:
+
+- **Planned fleet:** a simulation of all 40 robots on the nav graph. It uses Nav2's speeds, 20 s loads, the
+  adapter's battery model, one robot at a time in a dock zone, and "too close" = centres under 1.5 m.
+- **Recorded runs:** a replay of every Open-RMF run under `docs/results` (T13–T16). Positions are Isaac Sim ground
+  truth, states come from Open-RMF statuses and issues, and a timeline lets you move through the run.
+
+```bash
+cd src/amr-fleet-dashboard
+npm install
+npm run dev        # http://localhost:5173; exports the nav graph, map and runs first (scripts/export_data.py)
+npm run test:sim   # headless 2-hour runs of the planned fleet: throughput, robots too close, stalls
+```
+
+`?run=t16_tuning__robot_breakdown&t=150&view=east` opens a recorded run at 150 s, zoomed on the dock and depot.
+
 ## Run: RViz only (no Isaac Sim)
 
 ```bash

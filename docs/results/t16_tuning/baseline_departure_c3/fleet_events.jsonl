@@ -1,0 +1,3 @@
+{"t": 8.22, "action": "scenario", "detail": "baseline_departure_c3: 1 bag runs, 0 fleet events"}
+{"t": 8.22, "action": "task", "task": "compose.dispatch-0", "detail": "departure bags DEP309 makeup_1 -> C3_load: accepted as task compose.dispatch-0"}
+{"t": 8.82, "action": "finish", "detail": "all bag runs sent and fleet events over"}

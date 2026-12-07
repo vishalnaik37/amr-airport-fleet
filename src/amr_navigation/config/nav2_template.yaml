@@ -141,7 +141,9 @@
         raytrace_max_range: 12.0
         raytrace_min_range: 0.0
         max_obstacle_height: 2.0
-        inf_is_valid: false
+        inf_is_valid: true           # T16: the merger reports "no return" as inf; those rays now clear the cells they
+                                     # cross. Without this nothing cleared old marks on the open apron (other robots'
+                                     # wheels stayed in the costmap and robots swerved round them: T15 F7)
     inflation_layer:
       plugin: "nav2_costmap_2d::InflationLayer"
       inflation_radius: 0.6
@@ -183,10 +185,11 @@
         obstacle_max_range: 10.0
         raytrace_max_range: 12.0
         max_obstacle_height: 2.0
+        inf_is_valid: true           # T16: as in the local costmap
     inflation_layer:
       plugin: "nav2_costmap_2d::InflationLayer"
-      inflation_radius: 0.8
-      cost_scaling_factor: 3.0
+      inflation_radius: 1.2          # T16 (was 0.8): plans keep more room round people and obstacles (T15 F4/F5:
+      cost_scaling_factor: 2.5       # passed 0.4 m from a person); still only a cost, narrow places stay open
     filters: <filters>               # keep-out zones around the aircraft (config/keepout_zones.yaml)
     keepout_filter:
       plugin: "nav2_costmap_2d::KeepoutFilter"
@@ -254,6 +257,37 @@
       plugin: "nav2_waypoint_follower::WaitAtWaypoint"
       enabled: true
       waypoint_pause_duration: 200
+
+/<robot>/collision_monitor:
+  # T16 (T15 F4/F5): half speed (0.3 m/s) while anything the LiDAR sees (a person, a container, a wall) is within
+  # 0.6 m of the robot's body. Last stage of the velocity chain: drives the Isaac Sim robot on /cmd_vel_iw_<id>.
+  ros__parameters:
+    use_sim_time: true
+    base_frame_id: "<robot>/base_link"
+    odom_frame_id: "<robot>/odom"
+    cmd_vel_in_topic: "cmd_vel_smoothed"
+    cmd_vel_out_topic: "/cmd_vel_iw_<id>"
+    state_topic: "collision_monitor_state"
+    transform_tolerance: 1.0
+    source_timeout: 2.0
+    base_shift_correction: true
+    stop_pub_timeout: 2.0
+    polygons: ["SlowZone"]
+    SlowZone:
+      type: "polygon"
+      # the footprint (0.41 ahead, 1.02 behind, 0.33 each side) plus 0.6 m
+      points: "[[1.01, 0.93], [1.01, -0.93], [-1.62, -0.93], [-1.62, 0.93]]"
+      action_type: "slowdown"
+      slowdown_ratio: 0.5
+      min_points: 3
+      visualize: true
+      polygon_pub_topic: "collision_monitor_slow_zone"
+      enabled: true
+    observation_sources: ["scan"]
+    scan:
+      type: "scan"
+      topic: "/<robot>/scan_merged_1"
+      enabled: true
 
 /<robot>/velocity_smoother:
   ros__parameters:

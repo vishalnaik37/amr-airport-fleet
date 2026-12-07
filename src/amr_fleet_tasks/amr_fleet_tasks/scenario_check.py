@@ -14,6 +14,9 @@ runs.yaml lists the runs and the undisturbed baseline runs (paths relative to th
     runs:
       - {scenario: blocked_aisle, label: "run 1 (T14)", dir: ../t14_scenarios/blocked_aisle}
 
+and optionally `intro` (a paragraph), `failures` (T15: id, title, seen, cause, t16) and `fixes` (T16, before vs
+after: id, title, change, before, after, result = fixed / partly / not fixed ...), shown as tables on the page.
+
 The criteria (CRITERIA below) come from the T03 targets (every bag run done, no collisions, no deadlocks) and the T12
 coordination rules (lanes, one-way, robots kept apart by Open-RMF); the clearance and speed limits near people and
 obstacles are proposed limits, to be agreed. Distances from Isaac Sim are robot centre (base_link); the body reaches
@@ -62,6 +65,16 @@ LOG_KINDS = [
     ('belt_resumed', r'belt at .* running again'),
     ('pose_held', r'AMCL x-variance .* too high'),
     ('task_failed', r'task .* failed|Failed to .*task'),
+    # T16 fleet rules (fleet_adapter.py)
+    ('robot_stuck', r'issue robot_stuck raised'),
+    ('robot_moving_again', r'issue robot_stuck resolved'),
+    ('off_lane', r'issue off_lane raised'),
+    ('back_on_lane', r'issue off_lane resolved'),
+    ('goal_resent', r'Nav2 reports the goal reached but AMCL'),
+    ('goal_accepted_off', r'Nav2 reached the goal .* off by AMCL; accepting'),
+    # dock queue: nav-graph mutex groups (mutex_group_supervisor); the repeated "is waiting to lock" line is skipped
+    ('dock_wait', r'Waiting to lock mutex groups'),
+    ('dock_locked', r'Finished locking mutexes'),
 ]
 
 
@@ -301,7 +314,7 @@ def fmt(v, unit=''):
     return '–' if v is None else f'{v}{unit}'
 
 
-def page(title, rows, failures, crit, base):
+def page(title, rows, failures, crit, base, fixes=None, intro=None):
     e = html.escape
     mark = {True: '<td class=ok>pass</td>', False: '<td class=no>FAIL</td>', None: '<td class=na>–</td>'}
     head = ''.join(f'<th title="{e(c[2])}">{e(c[1])}</th>' for c in crit)
@@ -316,6 +329,16 @@ def page(title, rows, failures, crit, base):
                    + f'<td class=m>{e(late)}</td></tr>')
     fl = ''.join(f'<tr><td><b>{e(f["id"])}</b></td><td>{e(f["title"])}<div class=m>{e(f["seen"])}</div></td>'
                  f'<td class=m>{e(f["cause"])}</td><td class=m>{e(f["t16"])}</td></tr>' for f in failures)
+    fail_html = ('<h2>Where the fleet rules fail</h2>\n<table><thead><tr><th>#</th><th>Failure (seen)</th><th>Why</th>'
+                 f'<th>Lead for T16</th></tr></thead><tbody>{fl}\n</tbody></table>') if failures else ''
+    res_cls = {'fixed': 'ok', 'partly': 'na', 'not fixed': 'no', 'open': 'no'}
+    fx = ''.join(f'<tr><td><b>{e(f["id"])}</b></td><td>{e(f["title"])}<div class=m>{e(f.get("change", ""))}</div></td>'
+                 f'<td class=m>{e(f.get("before", ""))}</td><td class=m>{e(f.get("after", ""))}</td>'
+                 f'<td class={res_cls.get(str(f.get("result", "")).split(":")[0], "na")}>{e(f.get("result", ""))}</td></tr>'
+                 for f in fixes or [])
+    fix_html = ('<h2>Fixes: before and after</h2>\n<table><thead><tr><th>#</th><th>Failure / what changed</th>'
+                f'<th>Before</th><th>After</th><th>Result</th></tr></thead><tbody>{fx}\n</tbody></table>') if fixes else ''
+    intro_html = f'<p>{e(intro)}</p>' if intro else ''
     crit_list = ''.join(f'<li><b>{e(c[1])}</b>: {e(c[2])}</li>' for c in crit)
     base_list = ', '.join(f'{e(k)} {v} s' for k, v in sorted(base.items()))
     notes = []
@@ -335,9 +358,9 @@ h3{{font-size:16px;margin:18px 0 4px}}ul{{margin:4px 0 10px;padding-left:20px}}<
 <p class=m>Every problem scenario run with Open-RMF and Nav2 in Isaac Sim, checked against the rules and targets
 below. Hover a column for its limit. Run times in simulation seconds, in brackets the difference from an undisturbed
 run of the same route ({base_list}).</p>
-<h2>Where the fleet rules fail</h2>
-<table><thead><tr><th>#</th><th>Failure (seen)</th><th>Why</th><th>Lead for T16</th></tr></thead><tbody>{fl}
-</tbody></table>
+{intro_html}
+{fix_html}
+{fail_html}
 <h2>Runs</h2><table><thead><tr><th>Scenario</th>{head}<th>Bag runs (s)</th></tr></thead><tbody>{''.join(trs)}
 </tbody></table>
 <h2>Criteria</h2><ul>{crit_list}</ul>
@@ -386,9 +409,11 @@ def main(argv=None):
     failures = spec.get('failures', [])
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, 'results.json'), 'w', encoding='utf-8') as f:
-        json.dump({'criteria': CRITERIA, 'baselines': base, 'runs': rows, 'failures': failures}, f, indent=1)
+        json.dump({'criteria': CRITERIA, 'baselines': base, 'runs': rows, 'failures': failures,
+                   'fixes': spec.get('fixes', [])}, f, indent=1)
     with open(os.path.join(out_dir, 'index.html'), 'w', encoding='utf-8') as f:
-        f.write(page(spec.get('title', 'Problem scenario tests'), rows, failures, CRITERIA, base))
+        f.write(page(spec.get('title', 'Problem scenario tests'), rows, failures, CRITERIA, base,
+                     spec.get('fixes'), spec.get('intro')))
     print(f"report: {os.path.join(out_dir, 'index.html')}")
     return 0
 

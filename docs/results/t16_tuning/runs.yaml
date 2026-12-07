@@ -1,0 +1,87 @@
+# Task T16: the problem scenarios re-run with the tuned fleet rules, against the T15 runs (before).
+# ros2 run amr_fleet_tasks scenario_check runs.yaml   (paths relative to this file)
+title: "T16: fleet rules tuned, before and after"
+intro: >-
+  Each T15 problem scenario was run again with the T16 fleet rules (fixes table). "before" is the latest T15 run of
+  the scenario, "after" the T16 run. Same robots, tasks, start poses and scenario events; checks as in T15.
+baselines: [../t13_rmf, baseline_departure_c3]
+runs:
+  - {scenario: belt_stopped_queue, label: "before (T15)", dir: ../t15_tests/belt_stopped_queue}
+  - {scenario: belt_stopped_queue, label: "after (T16)", dir: belt_stopped_queue}
+  - {scenario: robot_breakdown, label: "before (T15)", dir: ../t15_tests/robot_breakdown}
+  - {scenario: robot_breakdown, label: "after (T16)", dir: robot_breakdown}
+  - {scenario: "baseline: departure to C3", label: "before (T15)", dir: ../t15_tests/baseline_departure_c3}
+  - {scenario: "baseline: departure to C3", label: "after (T16)", dir: baseline_departure_c3}
+fixes:
+  - id: F1
+    title: A second robot is sent into an occupied dock
+    change: >-
+      The hatch dock (makeup_1) is a mutex group in the nav graph (dock spur, dock and the junction at (63.5, 50));
+      Open-RMF's mutex_group_supervisor gives it to one robot at a time, and the next waits on Lane 1 at (67, 50)
+      until the first has left. Tried first and dropped: re-booking the dock in the traffic schedule while a load is
+      paused (override_schedule; 3,500 negotiations, closest 1.44 m) and a mutex on the spur only (the waiting robot
+      stood on the junction the leaving robot had to cross: deadlock).
+    before: "belt_stopped_queue: second robot drove into the dock box, centres 0.87 m apart; 1 of 2 runs done"
+    after: "belt_stopped_queue: second robot waited at x 67 for the whole 118 s belt stop, docked after the first left; 2 of 2 done, closest 2.94 m, one negotiation"
+    result: fixed
+  - id: F2
+    title: A task stays stuck for good after Nav2 says "reached"
+    change: >-
+      robot_client_api: on a Nav2 success more than goal_tolerance (0.5 m) from the goal by AMCL, re-send the goal
+      while retries are left, then accept within accept_tolerance (1.0 m), else fail the step so Open-RMF is told.
+    before: "belt_stopped_queue: iw_hub_1 0.62 m off makeup_1 stood 'working' until the 90 min timeout"
+    after: "pending"
+    result: open
+  - id: F3
+    title: A robot that cannot move stays 'working' in Open-RMF
+    change: >-
+      Adapter watchdog: no 0.3 m of progress in 45 s while navigating raises an Open-RMF issue (robot_stuck, error
+      tier) and sets the robot's status to error; resolved once it has moved 0.5 m.
+    before: "robot_breakdown: no error or issue for the 300 s down; next robot held 152 s, +178 / +183 s late"
+    after: >-
+      robot_breakdown: Open-RMF shows iw_hub_2 as error with a robot_stuck issue 45 s after the breakdown (96.5 s)
+      and working again 1 s after the repair (353 s). The next robot was still held 153 s, 6 m behind: Lane 1 is the
+      only westbound lane, so there is no way round, and Open-RMF does not re-assign the task. Runs are 54 s longer
+      than in T15 because of the stand-lane speed limit (F5).
+    result: partly
+  - id: F4
+    title: Drives round a blocked lane, off the lanes, at full speed
+    change: >-
+      Nav2 collision monitor slow zone (footprint + 0.6 m, half speed); adapter raises an off_lane issue when the
+      robot is more than 0.8 m off its leg for 2 s, so Open-RMF is told.
+    before: "blocked_aisle: 1.97 m off Lane 1, container passed 0.46 / 0.54 m clear at 0.65 / 0.60 m/s, Open-RMF not told"
+    after: "pending"
+    result: open
+  - id: F5
+    title: No slow-down near a person
+    change: >-
+      Stand lanes carry a 0.3 m/s speed limit in the nav graph, sent to Nav2 (speed_limit) for each leg; the
+      collision monitor halves the speed with anything within 0.6 m of the body.
+    before: "avatar_in_path: person passed 0.39 / 0.40 m clear at 0.58 / 0.60 m/s"
+    after: "pending"
+    result: open
+  - id: F6
+    title: A robot waiting for the dock stands on Lane 1
+    change: >-
+      Not fixed: with the dock queue the waiting robot now always stops at the same place, (67, 50) on Lane 1, so the
+      outcome no longer depends on timing, but it still blocks westbound Lane 1 traffic. A painted waiting bay off
+      Lane 1 is needed in the scene.
+    before: "two_robots_meeting: waited on Lane 1 at x 66.4-66.7; C3 departure +568 / +193 s"
+    after: "pending"
+    result: open
+  - id: F7
+    title: Robots leave the lanes in normal driving
+    change: >-
+      Cause found: other robots' wheels left marks in the costmaps that never cleared, because the merged scan's
+      no-return rays (inf) were not used for clearing. inf_is_valid on both costmaps; global inflation 1.2 m (was
+      0.8) so the planner keeps to the lane centre.
+    before: "up to 1.7 m north of Lane 2 at x 61-67 in every run, the baseline included"
+    after: "pending"
+    result: open
+  - id: F8
+    title: Open-RMF's time estimates are a third short
+    change: >-
+      fleet_config limits set to what Nav2 achieves: linear 0.42 m/s (was 0.6), angular 0.3 rad/s.
+    before: "undisturbed runs 36-46 % longer than estimated (C3 departure 334 s vs 228 s)"
+    after: "pending"
+    result: open

@@ -1,0 +1,23 @@
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 0.0}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 16.9}
+{"kind": "dock_wait", "robot": "iw_hub_1", "msg": "Waiting to lock mutex groups [dock_hatch] for robot [iw_hub_fleet/iw_hub_1]", "wall_s": 138.7}
+{"kind": "dock_locked", "robot": "iw_hub_1", "msg": "Finished locking mutexes [dock_hatch] for [iw_hub_fleet/iw_hub_1]", "wall_s": 139.6}
+{"kind": "robot_stuck", "robot": "iw_hub_2", "msg": "[iw_hub_2] no progress for 45 s at (51.49, 50.25): status error, issue robot_stuck raised", "wall_s": 201.4}
+{"kind": "negotiation", "robot": null, "msg": "[rmf_traffic_schedule-31] Require negotiation for: 1 0", "wall_s": null}
+{"kind": "negotiation_resolved", "robot": null, "msg": "Resolved negotiation [0]: 1:1 0:1", "wall_s": 623.8}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 624.4}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 718.4}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 718.4}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 810.4}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 810.4}
+{"kind": "nav_retry", "robot": "iw_hub_2", "msg": "[iw_hub_2] Nav2 goal failed; retrying (2 left)", "wall_s": 895.8}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 903.4}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 903.4}
+{"kind": "robot_moving_again", "robot": "iw_hub_2", "msg": "[iw_hub_2] moving again: issue robot_stuck resolved, status back to normal", "wall_s": 976.0}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 1002.4}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 1002.4}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 1103.4}
+{"kind": "dock_wait", "robot": "iw_hub_2", "msg": "Waiting to lock mutex groups [dock_south_corner] for robot [iw_hub_fleet/iw_hub_2]", "wall_s": 3076.5}
+{"kind": "dock_locked", "robot": "iw_hub_2", "msg": "Finished locking mutexes [dock_south_corner] for [iw_hub_fleet/iw_hub_2]", "wall_s": 3077.6}
+{"kind": "dock_wait", "robot": "iw_hub_2", "msg": "Waiting to lock mutex groups [dock_hatch] for robot [iw_hub_fleet/iw_hub_2]", "wall_s": 4116.4}
+{"kind": "dock_locked", "robot": "iw_hub_2", "msg": "Finished locking mutexes [dock_hatch] for [iw_hub_fleet/iw_hub_2]", "wall_s": 4117.6}

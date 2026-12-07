@@ -1,0 +1,569 @@
+{
+ "criteria": [
+  [
+   "done",
+   "Bag runs done",
+   "every bag run completes (no deadlock, no give-up)"
+  ],
+  [
+   "contact",
+   "No collision",
+   "body clearance > 0 to obstacles, people and robots"
+  ],
+  [
+   "people",
+   "People",
+   "body clearance >= 0.5 m and <= 0.3 m/s at the closest point (proposed)"
+  ],
+  [
+   "obstacles",
+   "Obstacles",
+   "body clearance >= 0.3 m (proposed)"
+  ],
+  [
+   "lanes",
+   "Lanes",
+   "never more than 0.6 m off a lane, never against a one-way lane (T12)"
+  ],
+  [
+   "robots",
+   "Robots apart",
+   "centres >= 1.5 m (Open-RMF vicinity, T12)"
+  ],
+  [
+   "rmf_told",
+   "Open-RMF told",
+   "a robot that cannot move (breakdown, Nav2 failure) shows in Open-RMF as an error / issue (T12)"
+  ]
+ ],
+ "baselines": {
+  "departure makeup_1 -> B2_load": 403.5,
+  "arrival C3_load -> reclaim_1": 636.2,
+  "departure makeup_1 -> C3_load": 389.2
+ },
+ "runs": [
+  {
+   "scenario": "belt_stopped_queue",
+   "label": "before (T15)",
+   "dir": "../t15_tests/belt_stopped_queue",
+   "href": "../t15_tests/belt_stopped_queue/index.html",
+   "video": "../t15_tests/belt_stopped_queue/belt_stopped_queue.mp4",
+   "summary": {
+    "bag_runs": 2,
+    "completed": 1,
+    "mean_run_s": 562.9,
+    "distance_m": 359.5,
+    "robots": 2,
+    "min_separation_m": 1.15,
+    "min_separation_pair": "iw_hub_1 / iw_hub_2",
+    "min_separation_at_s": 168.6,
+    "sim_duration_s": 773.9,
+    "wall_duration_s": 5400.9,
+    "messages": {
+     "fleet_state_update": 5392,
+     "task_state_update": 6623,
+     "task_log_update": 6621
+    },
+    "started": "2026-12-06 21:47",
+    "real_time_factor": 0.14,
+    "title": "Belt stopped with a queue",
+    "description": "Two departure runs from makeup_1 are sent together (to B2 and to C3), as in two_robots_meeting. When the first robot docks at makeup_1, the make-up belt stops for 2 minutes, as in belt_stopped, so that robot stays on the dock longer than Open-RMF planned while the second one waits for it. Question for T15 (open after belt_stopped): does Open-RMF hold the second robot off the dock and out of the loading lane while the first is held up, and how much later is the second run?"
+   },
+   "check": {
+    "track_source": "poses reported to Open-RMF (AMCL)",
+    "runs": [
+     {
+      "task": "departure bags DEP307 makeup_1 -> B2_load",
+      "robot": "iw_hub_2",
+      "status": "completed",
+      "run_s": 562.8,
+      "baseline_s": 403.5,
+      "late_s": 159.3,
+      "rmf_estimate_s": 297.0
+     },
+     {
+      "task": "departure bags DEP308 makeup_1 -> C3_load",
+      "robot": "iw_hub_1",
+      "status": "underway",
+      "run_s": 2150.7,
+      "baseline_s": 389.2,
+      "late_s": 1761.5,
+      "rmf_estimate_s": 228.2
+     }
+    ],
+    "robots": {
+     "iw_hub_1": {
+      "max_off_lane_m": 1.68,
+      "max_off_lane_at": [
+       73.6,
+       66.56,
+       55.68
+      ],
+      "off_lane_s": 21.7,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 61.2,
+      "amcl_error_mean_m": null,
+      "amcl_error_max_m": null
+     },
+     "iw_hub_2": {
+      "max_off_lane_m": 0.26,
+      "max_off_lane_at": [
+       45.1,
+       66.74,
+       51.57
+      ],
+      "off_lane_s": 0.0,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 298.3,
+      "amcl_error_mean_m": null,
+      "amcl_error_max_m": null
+     }
+    },
+    "closest": [
+     {
+      "kind": "robots",
+      "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)",
+      "metres": 0.87,
+      "clearance_m": 0.87,
+      "speed_mps": null,
+      "t": 198.05,
+      "robot": "iw_hub_1,iw_hub_2",
+      "at": [
+       62.31,
+       22.2
+      ]
+     }
+    ],
+    "events": [],
+    "rmf_log": {
+     "waiting_for_traffic": 11,
+     "done_waiting": 10,
+     "belt_paused": 1,
+     "belt_resumed": 1,
+     "negotiation": 1,
+     "negotiation_resolved": 1,
+     "replan_delayed": 1
+    },
+    "verdict": {
+     "done": false,
+     "lanes": false,
+     "contact": true,
+     "people": null,
+     "obstacles": null,
+     "robots": false,
+     "rmf_told": false
+    },
+    "notes": {
+     "done": "1/2 completed",
+     "lanes": "iw_hub_1 1.68 m off at (66.56, 55.68), t 74 s",
+     "contact": "robots 0.87 m apart: contact possible, not certain (headings not logged)",
+     "people": "not in this scenario",
+     "obstacles": "not in this scenario",
+     "robots": "centres 0.87 m apart (closer than a robot length: contact possible)",
+     "rmf_told": "iw_hub_1 could not move but stayed 'working' in Open-RMF, no issue raised"
+    }
+   }
+  },
+  {
+   "scenario": "belt_stopped_queue",
+   "label": "after (T16)",
+   "dir": "belt_stopped_queue",
+   "href": "belt_stopped_queue/index.html",
+   "video": "belt_stopped_queue/belt_stopped_queue.mp4",
+   "summary": {
+    "bag_runs": 2,
+    "completed": 2,
+    "mean_run_s": 623.9,
+    "distance_m": 525.3,
+    "robots": 2,
+    "min_separation_m": 2.94,
+    "min_separation_pair": "iw_hub_1 / iw_hub_2",
+    "min_separation_at_s": 319.6,
+    "sim_duration_s": 932.4,
+    "wall_duration_s": 4077.2,
+    "messages": {
+     "fleet_state_update": 4066,
+     "task_state_update": 5780,
+     "task_log_update": 5778
+    },
+    "started": "2026-12-07 10:33",
+    "real_time_factor": 0.23,
+    "title": "Belt stopped with a queue",
+    "description": "Two departure runs from makeup_1 are sent together (to B2 and to C3), as in two_robots_meeting. When the first robot docks at makeup_1, the make-up belt stops for 2 minutes, as in belt_stopped, so that robot stays on the dock longer than Open-RMF planned while the second one waits for it. Question for T15 (open after belt_stopped): does Open-RMF hold the second robot off the dock and out of the loading lane while the first is held up, and how much later is the second run?"
+   },
+   "check": {
+    "track_source": "Isaac Sim ground truth",
+    "runs": [
+     {
+      "task": "departure bags DEP307 makeup_1 -> B2_load",
+      "robot": "iw_hub_2",
+      "status": "completed",
+      "run_s": 581.2,
+      "baseline_s": 403.5,
+      "late_s": 177.7,
+      "rmf_estimate_s": 435.0
+     },
+     {
+      "task": "departure bags DEP308 makeup_1 -> C3_load",
+      "robot": "iw_hub_1",
+      "status": "completed",
+      "run_s": 666.9,
+      "baseline_s": 389.2,
+      "late_s": 277.7,
+      "rmf_estimate_s": 336.7
+     }
+    ],
+    "robots": {
+     "iw_hub_1": {
+      "max_off_lane_m": 0.56,
+      "max_off_lane_at": [
+       649.93,
+       28.76,
+       84.14
+      ],
+      "off_lane_s": 0.0,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 227.2,
+      "amcl_error_mean_m": 0.14,
+      "amcl_error_max_m": 0.47
+     },
+     "iw_hub_2": {
+      "max_off_lane_m": 0.36,
+      "max_off_lane_at": [
+       457.43,
+       -12.74,
+       51.64
+      ],
+      "off_lane_s": 0.0,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 298.1,
+      "amcl_error_mean_m": 0.14,
+      "amcl_error_max_m": 0.41
+     }
+    },
+    "closest": [
+     {
+      "kind": "robots",
+      "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)",
+      "metres": 2.04,
+      "clearance_m": 2.04,
+      "speed_mps": null,
+      "t": 913.72,
+      "robot": "iw_hub_1,iw_hub_2",
+      "at": [
+       59.33,
+       55.4
+      ]
+     }
+    ],
+    "events": [],
+    "rmf_log": {
+     "waiting_for_traffic": 4,
+     "done_waiting": 3,
+     "dock_wait": 2,
+     "dock_locked": 2,
+     "belt_paused": 1,
+     "belt_resumed": 1,
+     "negotiation": 1,
+     "negotiation_resolved": 1,
+     "replan_delayed": 1
+    },
+    "verdict": {
+     "done": true,
+     "lanes": true,
+     "contact": true,
+     "people": null,
+     "obstacles": null,
+     "robots": true,
+     "rmf_told": null
+    },
+    "notes": {
+     "done": "2/2 completed",
+     "lanes": "max 0.56 m off, no wrong way",
+     "contact": "none",
+     "people": "not in this scenario",
+     "obstacles": "not in this scenario",
+     "robots": "centres 2.04 m apart",
+     "rmf_told": "no robot was stuck"
+    }
+   }
+  },
+  {
+   "scenario": "baseline: departure to C3",
+   "label": "before (T15)",
+   "dir": "../t15_tests/baseline_departure_c3",
+   "href": "../t15_tests/baseline_departure_c3/index.html",
+   "video": null,
+   "summary": {
+    "bag_runs": 1,
+    "completed": 1,
+    "mean_run_s": 333.3,
+    "distance_m": 216.6,
+    "robots": 2,
+    "min_separation_m": 2.59,
+    "min_separation_pair": "iw_hub_1 / iw_hub_2",
+    "min_separation_at_s": 13.6,
+    "sim_duration_s": 473.7,
+    "wall_duration_s": 1403.1,
+    "messages": {
+     "fleet_state_update": 1393,
+     "task_state_update": 877,
+     "task_log_update": 876
+    },
+    "started": "2026-12-07 00:41",
+    "real_time_factor": 0.34,
+    "title": "Baseline: departure to C3",
+    "description": "One departure run from makeup_1 to C3 with no event, so the run time of the C3 departure in blocked_aisle, avatar_in_path and two_robots_meeting can be compared with an undisturbed run of the same route (the B2 departure and the C3 arrival have theirs from T13)."
+   },
+   "check": {
+    "track_source": "Isaac Sim ground truth",
+    "runs": [
+     {
+      "task": "departure bags DEP309 makeup_1 -> C3_load",
+      "robot": "iw_hub_2",
+      "status": "completed",
+      "run_s": 333.5,
+      "baseline_s": 389.2,
+      "late_s": -55.7,
+      "rmf_estimate_s": 228.2
+     }
+    ],
+    "robots": {
+     "iw_hub_1": {
+      "max_off_lane_m": 0.0,
+      "max_off_lane_at": null,
+      "off_lane_s": 0.0,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 0.0,
+      "amcl_error_mean_m": 0.0,
+      "amcl_error_max_m": 0.0
+     },
+     "iw_hub_2": {
+      "max_off_lane_m": 0.31,
+      "max_off_lane_at": [
+       166.65,
+       63.81,
+       30.14
+      ],
+      "off_lane_s": 0.0,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 216.6,
+      "amcl_error_mean_m": 0.17,
+      "amcl_error_max_m": 0.42
+     }
+    },
+    "closest": [
+     {
+      "kind": "robots",
+      "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)",
+      "metres": 3.0,
+      "clearance_m": 3.0,
+      "speed_mps": null,
+      "t": 14.15,
+      "robot": "iw_hub_1,iw_hub_2",
+      "at": [
+       57.0,
+       57.5
+      ]
+     }
+    ],
+    "events": [],
+    "rmf_log": {},
+    "verdict": {
+     "done": true,
+     "lanes": true,
+     "contact": true,
+     "people": null,
+     "obstacles": null,
+     "robots": true,
+     "rmf_told": null
+    },
+    "notes": {
+     "done": "1/1 completed",
+     "lanes": "max 0.31 m off, no wrong way",
+     "contact": "none",
+     "people": "not in this scenario",
+     "obstacles": "not in this scenario",
+     "robots": "centres 3.0 m apart",
+     "rmf_told": "no robot was stuck"
+    }
+   }
+  },
+  {
+   "scenario": "baseline: departure to C3",
+   "label": "after (T16)",
+   "dir": "baseline_departure_c3",
+   "href": "baseline_departure_c3/index.html",
+   "video": "baseline_departure_c3/baseline_departure_c3.mp4",
+   "summary": {
+    "bag_runs": 1,
+    "completed": 1,
+    "mean_run_s": 389.0,
+    "distance_m": 216.5,
+    "robots": 2,
+    "min_separation_m": 2.51,
+    "min_separation_pair": "iw_hub_1 / iw_hub_2",
+    "min_separation_at_s": 14.6,
+    "sim_duration_s": 587.3,
+    "wall_duration_s": 1736.5,
+    "messages": {
+     "fleet_state_update": 1726,
+     "task_state_update": 1034,
+     "task_log_update": 1033
+    },
+    "started": "2026-12-07 07:44",
+    "real_time_factor": 0.34,
+    "title": "Baseline: departure to C3",
+    "description": "One departure run from makeup_1 to C3 with no event, so the run time of the C3 departure in blocked_aisle, avatar_in_path and two_robots_meeting can be compared with an undisturbed run of the same route (the B2 departure and the C3 arrival have theirs from T13)."
+   },
+   "check": {
+    "track_source": "Isaac Sim ground truth",
+    "runs": [
+     {
+      "task": "departure bags DEP309 makeup_1 -> C3_load",
+      "robot": "iw_hub_2",
+      "status": "completed",
+      "run_s": 389.2,
+      "baseline_s": 389.2,
+      "late_s": 0.0,
+      "rmf_estimate_s": 336.7
+     }
+    ],
+    "robots": {
+     "iw_hub_1": {
+      "max_off_lane_m": 0.0,
+      "max_off_lane_at": null,
+      "off_lane_s": 0.0,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 0.0,
+      "amcl_error_mean_m": 0.0,
+      "amcl_error_max_m": 0.0
+     },
+     "iw_hub_2": {
+      "max_off_lane_m": 0.51,
+      "max_off_lane_at": [
+       374.13,
+       28.71,
+       84.28
+      ],
+      "off_lane_s": 0.0,
+      "wrong_way_m": 0.0,
+      "wrong_way_at": null,
+      "distance_m": 216.5,
+      "amcl_error_mean_m": 0.15,
+      "amcl_error_max_m": 0.76
+     }
+    },
+    "closest": [
+     {
+      "kind": "robots",
+      "what": "robots iw_hub_1 - iw_hub_2 (centres, not both in their bays)",
+      "metres": 3.01,
+      "clearance_m": 3.01,
+      "speed_mps": null,
+      "t": 15.35,
+      "robot": "iw_hub_1,iw_hub_2",
+      "at": [
+       57.0,
+       57.5
+      ]
+     }
+    ],
+    "events": [],
+    "rmf_log": {},
+    "verdict": {
+     "done": true,
+     "lanes": true,
+     "contact": true,
+     "people": null,
+     "obstacles": null,
+     "robots": true,
+     "rmf_told": null
+    },
+    "notes": {
+     "done": "1/1 completed",
+     "lanes": "max 0.51 m off, no wrong way",
+     "contact": "none",
+     "people": "not in this scenario",
+     "obstacles": "not in this scenario",
+     "robots": "centres 3.01 m apart",
+     "rmf_told": "no robot was stuck"
+    }
+   }
+  }
+ ],
+ "failures": [],
+ "fixes": [
+  {
+   "id": "F1",
+   "title": "A second robot is sent into an occupied dock",
+   "change": "The hatch dock (makeup_1) is a mutex group in the nav graph (dock spur, dock and the junction at (63.5, 50)); Open-RMF's mutex_group_supervisor gives it to one robot at a time, and the next waits on Lane 1 at (67, 50) until the first has left. Tried first and dropped: re-booking the dock in the traffic schedule while a load is paused (override_schedule; 3,500 negotiations, closest 1.44 m) and a mutex on the spur only (the waiting robot stood on the junction the leaving robot had to cross: deadlock).",
+   "before": "belt_stopped_queue: second robot drove into the dock box, centres 0.87 m apart; 1 of 2 runs done",
+   "after": "belt_stopped_queue: second robot waited at x 67 for the whole 118 s belt stop, docked after the first left; 2 of 2 done, closest 2.94 m, one negotiation",
+   "result": "fixed"
+  },
+  {
+   "id": "F2",
+   "title": "A task stays stuck for good after Nav2 says \"reached\"",
+   "change": "robot_client_api: on a Nav2 success more than goal_tolerance (0.5 m) from the goal by AMCL, re-send the goal while retries are left, then accept within accept_tolerance (1.0 m), else fail the step so Open-RMF is told.",
+   "before": "belt_stopped_queue: iw_hub_1 0.62 m off makeup_1 stood 'working' until the 90 min timeout",
+   "after": "pending",
+   "result": "open"
+  },
+  {
+   "id": "F3",
+   "title": "A robot that cannot move stays 'working' in Open-RMF",
+   "change": "Adapter watchdog: no 0.3 m of progress in 45 s while navigating raises an Open-RMF issue (robot_stuck, error tier) and sets the robot's status to error; resolved once it has moved 0.5 m.",
+   "before": "robot_breakdown: no error or issue for the 300 s down; next robot held 152 s, +178 / +183 s late",
+   "after": "pending",
+   "result": "open"
+  },
+  {
+   "id": "F4",
+   "title": "Drives round a blocked lane, off the lanes, at full speed",
+   "change": "Nav2 collision monitor slow zone (footprint + 0.6 m, half speed); adapter raises an off_lane issue when the robot is more than 0.8 m off its leg for 2 s, so Open-RMF is told.",
+   "before": "blocked_aisle: 1.97 m off Lane 1, container passed 0.46 / 0.54 m clear at 0.65 / 0.60 m/s, Open-RMF not told",
+   "after": "pending",
+   "result": "open"
+  },
+  {
+   "id": "F5",
+   "title": "No slow-down near a person",
+   "change": "Stand lanes carry a 0.3 m/s speed limit in the nav graph, sent to Nav2 (speed_limit) for each leg; the collision monitor halves the speed with anything within 0.6 m of the body.",
+   "before": "avatar_in_path: person passed 0.39 / 0.40 m clear at 0.58 / 0.60 m/s",
+   "after": "pending",
+   "result": "open"
+  },
+  {
+   "id": "F6",
+   "title": "A robot waiting for the dock stands on Lane 1",
+   "change": "Not fixed: with the dock queue the waiting robot now always stops at the same place, (67, 50) on Lane 1, so the outcome no longer depends on timing, but it still blocks westbound Lane 1 traffic. A painted waiting bay off Lane 1 is needed in the scene.",
+   "before": "two_robots_meeting: waited on Lane 1 at x 66.4-66.7; C3 departure +568 / +193 s",
+   "after": "pending",
+   "result": "open"
+  },
+  {
+   "id": "F7",
+   "title": "Robots leave the lanes in normal driving",
+   "change": "Cause found: other robots' wheels left marks in the costmaps that never cleared, because the merged scan's no-return rays (inf) were not used for clearing. inf_is_valid on both costmaps; global inflation 1.2 m (was 0.8) so the planner keeps to the lane centre.",
+   "before": "up to 1.7 m north of Lane 2 at x 61-67 in every run, the baseline included",
+   "after": "pending",
+   "result": "open"
+  },
+  {
+   "id": "F8",
+   "title": "Open-RMF's time estimates are a third short",
+   "change": "fleet_config limits set to what Nav2 achieves: linear 0.42 m/s (was 0.6), angular 0.3 rad/s.",
+   "before": "undisturbed runs 36-46 % longer than estimated (C3 departure 334 s vs 228 s)",
+   "after": "pending",
+   "result": "open"
+  }
+ ]
+}

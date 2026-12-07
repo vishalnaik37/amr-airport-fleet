@@ -1,0 +1,4 @@
+{"t": 8.32, "action": "scenario", "detail": "robot_breakdown: 2 bag runs, 0 fleet events"}
+{"t": 8.32, "action": "task", "task": "compose.dispatch-0", "detail": "arrival bags ARR304 C3_load -> reclaim_1: accepted as task compose.dispatch-0"}
+{"t": 8.32, "action": "task", "task": "compose.dispatch-1", "detail": "departure bags DEP304 makeup_1 -> B2_load: accepted as task compose.dispatch-1"}
+{"t": 8.45, "action": "finish", "detail": "all bag runs sent and fleet events over"}

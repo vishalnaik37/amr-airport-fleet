@@ -11,7 +11,7 @@ levels:
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 9
       - 8
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_hatch}
     - - 8
       - 7
       - {is_bidirectional: false, speed_limit: 0.0}
@@ -98,37 +98,37 @@ levels:
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 21
       - 24
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.3}
     - - 24
       - 25
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.3}
     - - 25
       - 20
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.3}
     - - 4
       - 18
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 18
       - 26
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.3}
     - - 26
       - 27
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.3}
     - - 27
       - 17
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.3}
     - - 6
       - 15
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 15
       - 28
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.3}
     - - 28
       - 29
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.3}
     - - 29
       - 14
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.3}
     - - 30
       - 31
       - {is_bidirectional: false, speed_limit: 0.0}
@@ -164,40 +164,40 @@ levels:
       - {is_bidirectional: false, speed_limit: 0.0}
     - - 8
       - 36
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_hatch}
     - - 36
       - 8
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_hatch}
     - - 36
       - 37
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_hatch}
     - - 37
       - 36
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_hatch}
     - - 37
       - 38
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_hatch}
     - - 38
       - 37
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_hatch}
     - - 38
       - 39
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_hatch}
     - - 39
       - 38
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_hatch}
     - - 31
       - 40
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_south_corner}
     - - 40
       - 31
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_south_corner}
     - - 40
       - 41
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_south_corner}
     - - 41
       - 40
-      - {is_bidirectional: false, speed_limit: 0.0}
+      - {is_bidirectional: false, speed_limit: 0.0, mutex: dock_south_corner}
     - - 46
       - 43
       - {is_bidirectional: false, speed_limit: 0.0}
@@ -681,7 +681,7 @@ levels:
       - {name: ''}
     - - 63.5
       - 50.0
-      - {name: ''}
+      - {name: '', mutex: dock_hatch}
     - - 67.0
       - 50.0
       - {name: ''}
@@ -765,22 +765,22 @@ levels:
       - {name: ''}
     - - 63.5
       - 25.0
-      - {name: ''}
+      - {name: '', mutex: dock_hatch}
     - - 64.7
       - 23.8
-      - {name: ''}
+      - {name: '', mutex: dock_hatch}
     - - 64.7
       - 22.2
-      - {name: ''}
+      - {name: '', mutex: dock_hatch}
     - - 62.8
       - 22.2
-      - {name: makeup_1, is_holding_point: true}
+      - {name: makeup_1, is_holding_point: true, mutex: dock_hatch}
     - - 64.7
       - -21.0
-      - {name: ''}
+      - {name: '', mutex: dock_south_corner}
     - - 62.8
       - -21.0
-      - {name: reclaim_1, is_holding_point: true}
+      - {name: reclaim_1, is_holding_point: true, mutex: dock_south_corner}
     - - 61.0
       - 55.6
       - {name: ''}

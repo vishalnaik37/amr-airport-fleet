@@ -49,14 +49,17 @@ class Graph:
         self.vertices.append([round(float(x), 3), round(float(y), 3), {'name': name, **flags}])
         return self._index[key]
 
-    def lane(self, a, b, two_way=False):
+    def lane(self, a, b, two_way=False, speed=0.0, mutex=None):
         for i, j in ((a, b), (b, a)) if two_way else ((a, b),):
             if i != j and [i, j] not in [l[:2] for l in self.lanes]:
-                self.lanes.append([i, j, {'is_bidirectional': False, 'speed_limit': 0.0}])
+                props = {'is_bidirectional': False, 'speed_limit': float(speed)}
+                if mutex:
+                    props['mutex'] = mutex
+                self.lanes.append([i, j, props])
 
-    def chain(self, ids, two_way=False):
+    def chain(self, ids, two_way=False, speed=0.0, mutex=None):
         for a, b in zip(ids, ids[1:]):
-            self.lane(a, b, two_way)
+            self.lane(a, b, two_way, speed, mutex)
 
 
 def assign_lots(parking, robots):
@@ -136,12 +139,12 @@ def columns_lot(g, lot, robots, l1, l2, y1, y2):
 
 
 def dock_groups(docks, y1):
-    """[(spur points, [(name, (x, y)), ...])] from the layout's `docks`: a list of groups, each with a `spur` (points,
+    """[(on, spur points, [(name, (x, y)), ...], mutex group or None)] from the layout's `docks`: a list of groups, each with a `spur` (points,
     the first on Lane 1) and its `makeup` / `reclaim` docks ([x, y] each, numbered across the groups). The older form
     {y, makeup: [x, ...], reclaim: [x, ...]} gives one dock at (x, y) per x, straight off Lane 1."""
     if isinstance(docks, dict):
         dy = float(docks['y'])
-        return [('lane1', [(float(x), y1)], [(f'{kind}_{i}', (float(x), dy))])
+        return [('lane1', [(float(x), y1)], [(f'{kind}_{i}', (float(x), dy))], None)
                 for kind in ('makeup', 'reclaim') for i, x in enumerate(docks.get(kind, []), start=1)]
     groups, count = [], {'makeup': 0, 'reclaim': 0}
     for grp in docks:
@@ -162,7 +165,9 @@ def dock_groups(docks, y1):
             groups[-1] = ('south_inner', spur, named)
         else:
             groups.append(('lane1', spur, named))
-    return groups
+        if grp.get('one_robot'):         # Open-RMF mutex group: one robot at a time on the spur and its docks
+            groups[-1] = groups[-1] + ((f"dock_{grp.get('name', len(groups))}", bool(grp.get('hold_junction'))),)
+    return [grp if len(grp) == 4 else grp + (None,) for grp in groups]
 
 
 def build(layout, robots):
@@ -170,6 +175,7 @@ def build(layout, robots):
     y1, y2 = float(layout['lane1_y']), float(layout['lane2_y'])
     wx, ex = float(layout['west_x']), float(layout['east_x'])
     off, load_y = float(layout['stand_lane_offset']), float(layout['stand_load_y'])
+    stand_speed = float(layout.get('stand_speed_limit') or 0.0)   # m/s on the stand lanes (0 = none)
     stands = layout['stands']
     groups = dock_groups(layout['docks'], y1)
     lots = assign_lots(layout['parking'], robots)
@@ -179,7 +185,7 @@ def build(layout, robots):
     # junction x positions on each lane
     down_x = [float(s['x']) - off for s in stands]
     up_x = [float(s['x']) + off for s in stands]
-    dock_x = [spur[0][0] for on, spur, _ in groups if on == 'lane1']
+    dock_x = [spur[0][0] for on, spur, _, _m in groups if on == 'lane1']
     l1_x = sorted(set([wx, ex] + spines + down_x + dock_x + cross))
     l2_x = sorted(set([wx, ex] + spines + down_x + up_x + cross), reverse=True)
     for xs in (l1_x, l2_x):
@@ -205,11 +211,12 @@ def build(layout, robots):
         n = s['name']
         load = g.v(dx, load_y, f'{n}_load', is_holding_point=True)
         exit_ = g.v(ux, load_y, f'{n}_exit')
-        g.chain([l1[dx], l2[dx], load])                # down lane, crossing Lane 2
-        g.chain([load, exit_, l2[ux]])                 # leave the stand onto Lane 2
+        g.lane(l1[dx], l2[dx])                         # down lane, crossing Lane 2
+        g.lane(l2[dx], load, speed=stand_speed)        # into the stand (ground crew: speed limit)
+        g.chain([load, exit_, l2[ux]], speed=stand_speed)   # leave the stand onto Lane 2
 
     south = layout.get('south')
-    south_spurs = [(spur, named) for on, spur, named in groups if on == 'south_inner']
+    south_spurs = [(spur, named) for on, spur, named, _ in groups if on == 'south_inner']
     if south_spurs and not south:
         raise SystemExit('docks on_lane: south_inner need the layout\'s `south` ring')
     if south:
@@ -237,12 +244,17 @@ def build(layout, robots):
         g.chain([lo[wx], li[wx], l1[wx]])                  # west connector, north (then Lane 1 -> Lane 2)
         for x in s_cross:
             g.lane(lo[x], li[x])                           # cross-overs outer -> inner
-    for on, spur, named in groups:
-        pts = [(l1 if on == 'lane1' else li)[spur[0][0]]] + [g.v(x, y) for x, y in spur[1:]]
-        g.chain(pts, two_way=True)
+    junctions = []
+    for on, spur, named, group in groups:
+        mutex, hold_junction = group or (None, False)
+        extra = {'mutex': mutex} if mutex else {}     # every spur point after the junction, and the docks
+        pts = [(l1 if on == 'lane1' else li)[spur[0][0]]] + [g.v(x, y, **extra) for x, y in spur[1:]]
+        g.chain(pts, two_way=True, mutex=mutex)
+        if mutex and hold_junction:
+            junctions.append((pts[0], mutex))
         for name, (x, y) in named:
             near = min(range(len(spur)), key=lambda k: (spur[k][0] - x) ** 2 + (spur[k][1] - y) ** 2)
-            g.lane(pts[near], g.v(x, y, name, is_holding_point=True), two_way=True)
+            g.lane(pts[near], g.v(x, y, name, is_holding_point=True, **extra), two_way=True, mutex=mutex)
 
     for lot, members in lots:
         if lot.get('kind', 'rows') == 'rows':
@@ -250,6 +262,15 @@ def build(layout, robots):
         else:
             columns_lot(g, lot, members, l1, l2, y1, y2)
 
+    # With hold_junction, a mutex group also holds its spur's junction and every lane into it: a robot waiting for the dock then stops
+    # one waypoint before the junction, off the way out, instead of on the junction, which the robot leaving the
+    # spur must cross before it can release the group (T16: the two robots deadlocked there). The price: traffic
+    # through the junction waits while the dock is in use.
+    for j, mutex in junctions:
+        g.vertices[j][2]['mutex'] = mutex
+        for lane in g.lanes:
+            if lane[1] == j:
+                lane[2]['mutex'] = mutex
     return g
 
 

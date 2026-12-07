@@ -1,0 +1,23 @@
+{
+  "name": "amr-fleet-dashboard",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "data": "python3 scripts/export_data.py",
+    "predev": "python3 scripts/export_data.py",
+    "dev": "vite",
+    "prebuild": "python3 scripts/export_data.py",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:sim": "node scripts/headless.mjs"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}

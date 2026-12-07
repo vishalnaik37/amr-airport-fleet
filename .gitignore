@@ -29,3 +29,6 @@ scene/textures/
 # the small ROS 2 wrapper layer is tracked, the scene layers and assets are shared outside git
 scene/archive/airport_scene_5amr_v3/*
 !scene/archive/airport_scene_5amr_v3/airport_scene_5amr_v3.usda
+
+# raw logs and full-length recordings of the T16 batch runs (the run folders keep the results and a 4x video)
+docs/results/t16_tuning/logs/

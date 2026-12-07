@@ -1,0 +1,16 @@
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 0.0}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 45.9}
+{"kind": "dock_wait", "robot": "iw_hub_2", "msg": "Waiting to lock mutex groups [dock_hatch] for robot [iw_hub_fleet/iw_hub_2]", "wall_s": 113.7}
+{"kind": "dock_locked", "robot": "iw_hub_2", "msg": "Finished locking mutexes [dock_hatch] for [iw_hub_fleet/iw_hub_2]", "wall_s": 115.6}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 132.2}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 132.2}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 339.3}
+{"kind": "done_waiting", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] done waiting for traffic", "wall_s": 339.3}
+{"kind": "dock_wait", "robot": "iw_hub_1", "msg": "Waiting to lock mutex groups [dock_hatch] for robot [iw_hub_fleet/iw_hub_1]", "wall_s": 522.6}
+{"kind": "belt_paused", "robot": "iw_hub_2", "msg": "[iw_hub_2] belt at makeup_1 stopped: \"load\" paused", "wall_s": 1211.8}
+{"kind": "belt_resumed", "robot": "iw_hub_2", "msg": "[iw_hub_2] belt at makeup_1 running again after 118 s: \"load\" resumed (20 s left)", "wall_s": 1771.6}
+{"kind": "dock_locked", "robot": "iw_hub_1", "msg": "Finished locking mutexes [dock_hatch] for [iw_hub_fleet/iw_hub_1] and plan is unchanged after waiting", "wall_s": 2016.7}
+{"kind": "negotiation", "robot": null, "msg": "[rmf_traffic_schedule-31] Require negotiation for: 0 1", "wall_s": null}
+{"kind": "negotiation_resolved", "robot": null, "msg": "Resolved negotiation [0]: 1:1 0:1", "wall_s": 2196.4}
+{"kind": "waiting_for_traffic", "robot": "iw_hub_1", "msg": "[iw_hub_fleet/iw_hub_1] waiting for traffic", "wall_s": 3145.6}
+{"kind": "replan_delayed", "robot": "iw_hub_1", "msg": "Replanning for [iw_hub_fleet/iw_hub_1] because a traffic dependency is excessively delayed", "wall_s": 3288.6}

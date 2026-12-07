@@ -8,9 +8,22 @@ config/fleet_config.yaml; the nav graph from amr_rmf_maps/nav_graphs/0.yaml. A r
 pose arrives, so robots that are not in the scene yet are simply not used. perform_action "load" / "unload" wait for
 the simulated crew and move the robot's lift; at a dock whose belt is stopped (/belts/<dock>/running false) they
 pause until it runs again, and RMF is told the action will take longer.
+
+Fleet rules added in task T16 (each fixes a failure found in T15, docs/results/t15_tests):
+  * one robot at a time at a dock (F1): not here but in the nav graph, an Open-RMF mutex group over each dock spur
+    (amr_rmf_maps airside_layout.yaml `one_robot`). Holding the robot's place in the traffic schedule while the
+    action runs over (override_schedule) was tried first: Open-RMF then re-negotiated thousands of times and kept
+    sending the waiting robot on into the dock box.
+  * reached-but-off goals (F2): re-sent, then accepted within accept_tolerance, else reported (robot_client_api).
+  * no-progress watchdog (F3): a robot with a navigation command that has not moved stuck_move_m in stuck_timeout_s
+    is set to 'error' in Open-RMF and raises a 'robot_stuck' issue; both clear once it moves again.
+  * off-lane report (F4): a robot more than off_lane_m from the lane it was sent along (Nav2 driving round an
+    obstacle) raises an 'off_lane' issue, cleared when it is back on the lane.
+  * lane speed limits (F5): the nav graph's lane speed_limit (the stand lanes) goes to Nav2 as /<robot>/speed_limit.
 """
 import argparse
 import datetime
+import math
 import os
 import sys
 import tempfile
@@ -21,6 +34,7 @@ import rclpy
 import rclpy.node
 import rmf_adapter
 import rmf_adapter.easy_full_control as rmf_easy
+import rmf_adapter.robot_update_handle as rmf_handle
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from rmf_adapter import Adapter
@@ -44,13 +58,29 @@ def load_robots(robots_file, selection='all'):
 class RobotAdapter:
     """RMF callbacks and state updates for one robot."""
 
-    def __init__(self, name, api, node, map_name, cfg):
+    def __init__(self, name, api, node, map_name, cfg, lane_speeds=None):
         self.name, self.api, self.node, self.map_name, self.cfg = name, api, node, map_name, cfg
+        self.lane_speeds = lane_speeds or {}  # (from vertex, to vertex) -> speed limit (m/s) from the nav graph
         self.update_handle = None
         self.execution = None          # current RMF command (navigation leg or action)
         self.action = None             # (category, end time [s], lift height) while performing an action
         self.belt_wait = None          # (dock, remaining action s, since [s]) while a stopped belt pauses the action
         self.gave_up = False
+        self.last_vertex = None        # nav-graph index of the last destination (start of the next lane)
+        self.leg = None                # (start xy, destination xy) of the current navigation leg
+        self.progress = None           # (xy, since [s]) last place the robot made progress from (watchdog)
+        self.stuck = None              # (IssueTicket, xy) while reported stuck
+        self.off_lane = None           # IssueTicket while reported off its lane
+        self.off_since = None          # sim time the robot first went off its lane
+
+    def now(self):
+        return self.api.get_clock().now().nanoseconds * 1e-9
+
+    def log_info(self, text):
+        self.node.get_logger().info(f'[{self.name}] {text}')
+
+    def log_warn(self, text):
+        self.node.get_logger().warn(f'[{self.name}] {text}')
 
     # --- RMF callbacks -------------------------------------------------------
     def navigate(self, destination, execution):
@@ -58,20 +88,31 @@ class RobotAdapter:
                                     f'({destination.position[0]:.2f}, {destination.position[1]:.2f})')
         self.action, self.gave_up = None, False
         self.execution = execution
+        data = self.api.data(self.name)
+        start = tuple(data[0][:2]) if data else tuple(destination.position[:2])
+        self.leg = (start, tuple(destination.position[:2]))
+        self.progress = (start, self.now())
+        limit = destination.speed_limit or 0.0
+        if not limit and destination.graph_index is not None and self.last_vertex is not None:
+            limit = self.lane_speeds.get((self.last_vertex, destination.graph_index), 0.0)
+        self.api.set_speed_limit(self.name, limit)
+        if limit:
+            self.log_info(f'lane speed limit {limit:.2f} m/s')
+        self.last_vertex = destination.graph_index
         self.api.navigate(self.name, destination.position)
 
     def stop(self, activity):
         if self.execution is not None and self.execution.identifier.is_same(activity):
             self.node.get_logger().info(f'[{self.name}] stop requested by RMF')
-            self.execution, self.action = None, None
+            self.execution, self.action, self.leg = None, None, None
             self.api.stop(self.name)
 
     def execute_action(self, category, description, execution):
         duration = float(self.cfg.get('action_durations', {}).get(category, 10.0))
         lift = self.cfg.get('lift_heights', {}).get(category)
-        now = self.api.get_clock().now().nanoseconds * 1e-9
+        now = self.now()
         self.node.get_logger().info(f'[{self.name}] action "{category}" for {duration:.0f} s')
-        self.execution, self.action, self.belt_wait = execution, (category, now + duration, lift), None
+        self.execution, self.action, self.belt_wait, self.leg = execution, (category, now + duration, lift), None, None
         execution.update_remaining_time(datetime.timedelta(seconds=duration))
 
     def belt_paused(self, now):
@@ -93,6 +134,75 @@ class RobotAdapter:
                                         f'"{category}" resumed ({remaining:.0f} s left)')
         return False
 
+    # --- watchdog (F3) and off-lane report (F4) ------------------------------
+    def issue(self, tier, category, detail):
+        try:
+            return self.update_handle.more().create_issue(tier, category, detail)
+        except Exception as e:  # noqa: BLE001
+            self.log_warn(f'could not raise the {category} issue: {e}')
+            return None
+
+    def resolve(self, ticket, detail):
+        if ticket is not None:
+            try:
+                ticket.resolve(detail)
+            except Exception as e:  # noqa: BLE001
+                self.log_warn(f'could not resolve an issue: {e}')
+
+    def watch(self, pose, now):
+        xy = (pose[0], pose[1])
+        if self.stuck is not None:                       # reported: clear once the robot is moving again
+            if self.api.moved_since(self.name, self.stuck[1]) >= float(self.cfg.get('unstuck_move_m', 0.5)):
+                self.resolve(self.stuck[0], {'message': 'moving again'})
+                self.update_handle.more().override_status(None)
+                self.stuck, self.progress = None, (xy, now)
+                self.log_info('moving again: issue robot_stuck resolved, status back to normal')
+            return
+        navigating = self.execution is not None and self.action is None
+        if not navigating:
+            self.progress = None
+            return
+        if self.progress is None or self.api.moved_since(self.name, self.progress[0]) >= \
+                float(self.cfg.get('stuck_move_m', 0.3)):
+            self.progress = (xy, now)
+            return
+        waited = now - self.progress[1]
+        if waited >= float(self.cfg.get('stuck_timeout_s', 45.0)):
+            detail = {'message': f'{self.name} has not moved for {waited:.0f} s with a navigation command',
+                      'position': [round(xy[0], 2), round(xy[1], 2)],
+                      'destination': [round(v, 2) for v in self.leg[1]] if self.leg else None}
+            ticket = self.issue(rmf_handle.Tier.Error, 'robot_stuck', detail)
+            self.update_handle.more().override_status('error')
+            self.stuck = (ticket, xy)
+            self.log_warn(f'no progress for {waited:.0f} s at ({xy[0]:.2f}, {xy[1]:.2f}): status error, '
+                          'issue robot_stuck raised')
+
+    def watch_lane(self, pose, now):
+        def seg_dist(p, a, b):
+            ax, ay, bx, by = a[0], a[1], b[0], b[1]
+            dx, dy = bx - ax, by - ay
+            ll = dx * dx + dy * dy
+            k = 0.0 if ll == 0 else max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / ll))
+            return math.hypot(p[0] - ax - k * dx, p[1] - ay - k * dy)
+
+        d = seg_dist(pose, *self.leg) if self.leg is not None and self.action is None else 0.0
+        limit = float(self.cfg.get('off_lane_m', 0.8))
+        if d > limit:
+            self.off_since = self.off_since or now
+            if self.off_lane is None and now - self.off_since >= float(self.cfg.get('off_lane_s', 2.0)):
+                detail = {'message': f'{self.name} is {d:.1f} m off the lane it was sent along (something on the '
+                                     'lane?); it is driving round it',
+                          'position': [round(pose[0], 2), round(pose[1], 2)],
+                          'lane': [[round(v, 2) for v in p] for p in self.leg]}
+                self.off_lane = self.issue(rmf_handle.Tier.Warning, 'off_lane', detail)
+                self.log_warn(f'{d:.2f} m off its lane at ({pose[0]:.2f}, {pose[1]:.2f}): issue off_lane raised')
+        elif d < limit / 2.0 or self.leg is None:
+            self.off_since = None
+            if self.off_lane is not None:
+                self.resolve(self.off_lane, {'message': 'back on the lane'})
+                self.off_lane = None
+                self.log_info('back on its lane: issue off_lane resolved')
+
     # --- periodic update -----------------------------------------------------
     def state(self):
         data = self.api.data(self.name)
@@ -105,10 +215,10 @@ class RobotAdapter:
         state, cov = self.state()
         if state is None or self.update_handle is None:
             return
+        now = self.now()
         # 1. finish the current command (from Nav2's result / the action timer), whatever AMCL's uncertainty
         if self.execution is not None:
             if self.action is not None:
-                now = self.api.get_clock().now().nanoseconds * 1e-9
                 paused = self.belt_paused(now)
                 category, end, lift = self.action
                 if not paused and now >= end:
@@ -117,15 +227,20 @@ class RobotAdapter:
                     self.node.get_logger().info(f'[{self.name}] action "{category}" done')
                     self.execution.finished()
                     self.execution, self.action = None, None
-            elif self.api.navigation_completed(self.name):
-                self.node.get_logger().info(f'[{self.name}] reached waypoint ({state.position[0]:.2f}, '
-                                            f'{state.position[1]:.2f})')
-                self.execution.finished()
-                self.execution = None
-            elif not self.api.retry_if_failed(self.name) and not self.gave_up:
-                self.gave_up = True
-                self.node.get_logger().warn(f'[{self.name}] Nav2 could not reach the waypoint; '
-                                            'leaving it to RMF to re-plan')
+            else:
+                self.api.retry_if_failed(self.name)
+                result = self.api.navigation_result(self.name)
+                if result == 'reached':
+                    self.node.get_logger().info(f'[{self.name}] reached waypoint ({state.position[0]:.2f}, '
+                                                f'{state.position[1]:.2f})')
+                    self.execution.finished()
+                    self.execution, self.leg = None, None
+                elif result == 'failed' and not self.gave_up:
+                    self.gave_up = True
+                    self.node.get_logger().warn(f'[{self.name}] Nav2 could not reach the waypoint; '
+                                                'leaving it to RMF to re-plan')
+        self.watch(state.position, now)
+        self.watch_lane(state.position, now)
         # 2. report the pose to RMF, unless AMCL is badly lost (a wrong pose would mislead the traffic schedule)
         if cov > float(self.cfg.get('max_pose_covariance', 2.0)):
             self.node.get_logger().warn(f'[{self.name}] AMCL x-variance {cov:.2f} m^2 too high; holding the '
@@ -156,6 +271,8 @@ def main(argv=sys.argv):
         graph = yaml.safe_load(f)
     docks = {v[2]['name']: (float(v[0]), float(v[1])) for level in graph['levels'].values()
              for v in level['vertices'] if str(v[2].get('name', '')).startswith(('makeup_', 'reclaim_'))}
+    lane_speeds = {(int(l[0]), int(l[1])): float(l[2].get('speed_limit') or 0.0) for level in graph['levels'].values()
+                   for l in level['lanes'] if len(l) > 2 and float(l[2].get('speed_limit') or 0.0) > 0.0}
     with open(a.fleet_config, 'r', encoding='utf-8') as f:
         config = yaml.safe_load(f)
     cfg = config.pop('adapter', {})
@@ -193,7 +310,7 @@ def main(argv=sys.argv):
     fleet_handle = adapter.add_easy_fleet(fleet_config)
     api = RobotAPI(robots, cfg, use_sim_time, docks)
     map_name = cfg.get('map_name', 'L1')
-    robot_adapters = {r['name']: RobotAdapter(r['name'], api, node, map_name, cfg) for r in robots}
+    robot_adapters = {r['name']: RobotAdapter(r['name'], api, node, map_name, cfg, lane_speeds) for r in robots}
     adapter.start()
     node.get_logger().info(f'{fleet_name}: {len(robots)} robots configured; each joins RMF when its AMCL pose '
                            f'arrives (nav graph {a.nav_graph})')

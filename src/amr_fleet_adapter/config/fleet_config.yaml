@@ -4,8 +4,10 @@
 rmf_fleet:
   name: "iw_hub_fleet"
   limits:
-    linear: [0.6, 0.75]        # velocity (m/s), acceleration (m/s^2): matches Nav2's velocity smoother limits
-    angular: [0.5, 1.0]        # rad/s, rad/s^2
+    linear: [0.42, 0.75]       # velocity (m/s), acceleration (m/s^2). T16: Nav2's top speed is 0.6, but with the turns
+                               # on the spot, corners and slow-downs undisturbed runs took 36-46 % longer than Open-RMF
+                               # planned at 0.6 (T15 F8); 0.42 / 0.3 bring its estimates in line with the T13/T15 runs
+    angular: [0.3, 1.0]        # rad/s, rad/s^2 (Nav2 turns at up to 0.8 rad/s but ramps up and down for each turn)
   profile:
     footprint: 1.1             # m: radius around base_link covering the 1.43 x 0.66 m body (0.41 ahead, 1.02 behind)
     vicinity: 1.5              # m: other robots inside this radius count as a conflict
@@ -42,10 +44,18 @@ adapter:
   max_merge_waypoint_distance: 0.5
   max_merge_lane_distance: 1.0
   goal_tolerance: 0.5          # m: a Nav2 goal counts as reached within this distance (AMCL pose)
+  accept_tolerance: 1.0        # m: Nav2 says reached but AMCL is further than goal_tolerance: re-sent (nav_retries
+                               # times), then accepted within this, else reported as failed (T16, F2)
   max_pose_covariance: 2.0     # hold the pose in RMF while AMCL's x variance exceeds this (m^2, sigma ~1.4 m);
                                # commands still finish from Nav2's result
   nav_retries: 3               # re-send an aborted Nav2 goal this many times before leaving it to RMF
   dock_radius: 1.5             # m: a load / unload within this of a dock waits while its belt is stopped
+  # T16 fleet rules (fixes for the T15 failures, see fleet_adapter.py)
+  stuck_timeout_s: 45.0        # F3: a robot with a navigation command that moves less than stuck_move_m in this many
+  stuck_move_m: 0.3            #     seconds (sim time) is set to 'error' with a robot_stuck issue, until it has moved
+  unstuck_move_m: 0.5          #     unstuck_move_m again
+  off_lane_m: 0.8              # F4: further than this from the lane it was sent along for off_lane_s: off_lane issue
+  off_lane_s: 2.0
   action_durations:            # s of simulated crew work per perform_action category
     load: 20.0
     unload: 20.0

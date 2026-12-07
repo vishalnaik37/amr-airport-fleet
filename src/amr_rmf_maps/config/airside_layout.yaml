@@ -45,6 +45,9 @@ stands:
 stand_load_y: 85.5     # just south of the painted load box, where a baggage tractor is parked (y >= 86.8); leaves
                        # room for the robot to turn in place (1.07 m swing) clear of it and of the main gear
 stand_lane_offset: 2.0
+stand_speed_limit: 0.3 # m/s on the stand lanes (Lane 2 -> load box -> exit -> Lane 2), where the ground crew works:
+                       # task T16 (T15 F5, a robot passed a crew member at 0.6 m/s). Open-RMF plans with it and the
+                       # fleet adapter passes it to Nav2 (/<robot>/speed_limit)
 
 # South ring, on the painted lanes south of the terminal (its south wall is at y -23.2): Connect_East (x east_x) runs
 # south from Lane 1 to the forecourt, Forecourt_L2 (outer) west, Connect_West (x west_x) north up to Lane 1/2, and
@@ -63,12 +66,20 @@ docks:
                        # where the baggage chute comes out (y 20.4..23.3, 0.6..0.8 m high). Painted Loading_Lane: a
                        # two-way lane x 62.25..64.75 (centre line x 63.5) from Lane 1 down to a dock box x 61.5..65.5,
                        # y 19.55..24.05 beside the hatch (stop line y 19)
+    one_robot: true    # T16 (T15 F1): Open-RMF mutex group dock_hatch over the loading lane and the dock box: a robot
+                       # enters only when none is in there (the lane is too narrow to pass). Needs rmf_fleet_adapter's
+                       # mutex_group_supervisor (rmf_core.launch.py)
+    hold_junction: true  # the group also holds the junction on Lane 1 and the lane into it (from x 67), so a robot
+                       # waiting for the dock stops at x 67, clear of the way out; waiting on the junction itself
+                       # deadlocked with the robot coming out (T16). Lane 1 traffic past x 63.5 waits while the dock is busy
     spur: [[63.5, 50.0], [63.5, 25.0], [64.7, 23.8], [64.7, 22.2]]   # down the lane centre, then an
                                                                                      # access line along the box's east side
     makeup: [[62.8, 22.2]]   # makeup_1: at the chute exit, facing the hatch; turning in place (1.07 m) stays 0.3 m clear
                              # of the glass wall's mullions (x 61.43). Departure bags only.
   - name: south_corner       # arrival bags: dropped at the south end of the hall's east wall (x 61, the hall's SE
     on_lane: south_inner     # corner at y -23.2), mirroring makeup_1 at its north end. A two-way spur up from
+    one_robot: true          # T16: mutex group dock_south_corner, as for the hatch but without hold_junction: its
+                             # lanes in are 150 m long, and only one robot at a time brings arrival bags today
     spur: [[64.7, -24.5], [64.7, -21.0]]   # Forecourt_L1 (with a cross-over from Forecourt_L2 at x 64.7)
     reclaim: [[62.8, -21.0]] # reclaim_1: facing the wall, 0.3 m clear of its mullions when turning in place
 
