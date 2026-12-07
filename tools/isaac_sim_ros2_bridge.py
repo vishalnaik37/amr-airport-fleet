@@ -29,6 +29,16 @@ closest any robot came to an obstacle, avatar or other robot, and each robot's g
 0.5 m) go to stdout and --scenario-log (JSON lines). The
 fleet-side events (belt stopped) and the scenario's bag runs are run by `ros2 run amr_fleet_tasks scenario_runner`;
 tools/run_scenario.sh starts everything.
+
+--replay RUN_DIR (task T21) plays a recorded run back in the scene, without physics, Nav2 or Open-RMF: every robot
+of the run follows its Isaac Sim ground-truth track (sim_events.jsonl; else the poses Open-RMF got, results.json),
+facing its direction of travel and turning on the spot where it stopped, and the run's scenario world events
+(obstacle, walking person) fire again as the robots reach them. --replay-speed N plays it N times faster than the
+recorded simulation (default 4; the live runs reached 0.14-0.36x real time), --replay-from S starts S seconds in.
+In the window, look around with the viewport camera; with --record, the three views are recorded:
+
+  tools/run_isaac_bridge.sh --replay docs/results/t16_tuning/belt_stopped_queue                 # Isaac Sim window
+  tools/run_isaac_bridge.sh --headless --replay docs/results/t16_tuning/avatar_in_path --record replay.mp4
 """
 
 import argparse
@@ -196,11 +206,14 @@ def wrapper_layer(scene_path, keep_ids, no_avatars, keep_avatars=None):
     return Path(path), [present[i] for i in keep]
 
 
+USE_PHYSX = True        # False while replaying (--replay): physics is off and the stage holds the poses
+
+
 def chassis_xy(stage, physx, path):
     """World (x, y) of a robot's chassis: from PhysX (live), else from USD."""
     from pxr import UsdGeom
 
-    if physx is not None:
+    if physx is not None and USE_PHYSX:
         try:
             tf = physx.get_rigidbody_transformation(path)
             if tf and tf.get("ret_val"):
@@ -289,6 +302,7 @@ class StageScenario:
         self.closest = {}              # key -> [distance, t, robot, x, y]
         self.tracks = {}               # robot -> [[t, x, y], ...], a point every TRACK_STEP m (ground truth)
         self.last_t, self.last_pose_t, self.poses = None, -1.0, {}
+        self.replay = False            # --replay: robots follow recorded tracks, drive events are skipped
         try:
             import omni.physx
             self.physx = omni.physx.get_physx_interface()
@@ -328,6 +342,9 @@ class StageScenario:
             if not track or math.dist(xy, track[-1][1:]) >= self.TRACK_STEP:
                 track.append([round(t, 2), round(xy[0], 2), round(xy[1], 2)])
         for action, ev, who in self.clock.update(t, self.poses):
+            if self.replay and ev["do"] == "breakdown":       # no drive to stop: the replayed track stands still
+                self.log(action, t, event=ev["name"], do="breakdown", robot=who, detail="replay: track stands still")
+                continue
             try:
                 getattr(self, f"{action}_{ev['do']}")(t, ev, who)
             except Exception as e:  # noqa: BLE001  a broken event must not stop the simulation
@@ -483,6 +500,115 @@ class StageScenario:
         if self.log_file:
             self.log_file.close()
             self.log_file = None
+
+
+def read_run(run_dir):
+    """(tracks, scenario name) of a recorded run: robot -> [[t, x, y], ...] (Isaac Sim ground truth from
+    sim_events.jsonl, else the poses Open-RMF got, results.json), and the scenario it ran, if any."""
+    run_dir = Path(run_dir)
+    tracks, name = {}, None
+    sim = run_dir / "sim_events.jsonl"
+    if sim.is_file():
+        for line in sim.read_text(encoding="utf-8").splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("action") == "track" and e.get("points"):
+                tracks[e["robot"]] = [p for p in e["points"] if p[0] is not None]
+            elif e.get("action") == "scenario" and name is None and ":" in str(e.get("detail", "")):
+                name = e["detail"].split(":")[0].strip()
+    res = run_dir / "results.json"
+    if res.is_file():
+        d = json.loads(res.read_text(encoding="utf-8"))
+        for robot, r in (d.get("robots") or {}).items():
+            if robot not in tracks and r.get("track"):
+                tracks[robot] = [p for p in r["track"] if p[0] is not None]
+    if not tracks:
+        raise RuntimeError(f"--replay: no robot tracks in {run_dir} (sim_events.jsonl or results.json)")
+    return tracks, name
+
+
+class Replayer:
+    """--replay: moves each robot of a recorded run along its track (physics off), once per update.
+
+    A track has a point every 0.5 m. Where two points are far apart in time the robot stood still: it holds the
+    first point and drives the last stretch at about 0.6 m/s. Heading = direction of travel, turned at most 0.8 rad/s
+    (the robots turn on the spot), so it turns where it stopped, as the real robot did."""
+
+    SPEED, TURN = 0.6, 0.8
+
+    def __init__(self, stage, tracks):
+        from pxr import Gf, Usd, UsdGeom
+
+        self.robots = {}
+        for name, pts in tracks.items():
+            root = stage.GetPrimAtPath(f"/World/AMRs/{name}")
+            chassis = stage.GetPrimAtPath(f"/World/AMRs/{name}/iw_hub/chassis")
+            if not root.IsValid() or not chassis.IsValid() or len(pts) < 1:
+                print(f"replay: {name} is not in the stage, skipped", flush=True)
+                continue
+            t0 = Usd.TimeCode.Default()
+            root_w = UsdGeom.Xformable(root).ComputeLocalToWorldTransform(t0)
+            parent_w = UsdGeom.Xformable(root.GetParent()).ComputeLocalToWorldTransform(t0)
+            chassis_w = UsdGeom.Xformable(chassis).ComputeLocalToWorldTransform(t0)
+            local = chassis_w * root_w.GetInverse()           # chassis relative to the robot's root prim
+            op = UsdGeom.Xformable(root).MakeMatrixXform()    # one matrix op, set every update
+            op.Set(root_w * parent_w.GetInverse())
+            self.robots[name] = {"pts": pts, "op": op, "local_inv": local.GetInverse(), "parent_inv": parent_w.GetInverse(),
+                                 "z": chassis_w.ExtractTranslation()[2], "yaw": None, "t": None, "i": 0}
+        self.duration = max((r["pts"][-1][0] for r in self.robots.values()), default=0.0)
+        self.Gf = Gf
+
+    def position(self, r, t):
+        pts, i = r["pts"], r["i"]
+        if t <= pts[0][0]:
+            return pts[0][1], pts[0][2], None
+        while i < len(pts) - 2 and pts[i + 1][0] <= t:
+            i += 1
+        while i > 0 and pts[i][0] > t:
+            i -= 1
+        r["i"] = i
+        if i >= len(pts) - 1 or t >= pts[-1][0]:
+            return pts[-1][1], pts[-1][2], None
+        (ta, xa, ya), (tb, xb, yb) = pts[i], pts[i + 1]
+        d = math.hypot(xb - xa, yb - ya)
+        move = min(tb - ta, max(d / self.SPEED, 1e-3))      # drive the stretch, stand still the rest
+        f = 0.0 if t < tb - move else (t - (tb - move)) / move
+        heading = math.atan2(yb - ya, xb - xa) if d > 0.05 else None
+        return xa + (xb - xa) * f, ya + (yb - ya) * f, heading
+
+    def update(self, t):
+        Gf = self.Gf
+        for r in self.robots.values():
+            x, y, want = self.position(r, t)
+            dt = 0.0 if r["t"] is None else max(0.0, t - r["t"])
+            r["t"] = t
+            if r["yaw"] is None:
+                r["yaw"] = want if want is not None else math.pi / 2
+            elif want is not None:
+                d = math.atan2(math.sin(want - r["yaw"]), math.cos(want - r["yaw"]))
+                step = self.TURN * dt
+                r["yaw"] += d if abs(d) <= step else math.copysign(step, d)
+            world = Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(0, 0, 1), math.degrees(r["yaw"])))
+            world.SetTranslateOnly(Gf.Vec3d(x, y, r["z"]))
+            r["op"].Set(r["local_inv"] * world * r["parent_inv"])  # root so that the chassis lands on (x, y, yaw)
+
+
+def stop_physics_and_sensors(stage):
+    """For a replay: deactivate the physics scene (the stage then keeps the poses set) and the robots' and the
+    bridge's OmniGraphs (drive, odometry, LiDARs, ROS 2 topics), which a replay does not need."""
+    off = []
+    for prim in list(stage.Traverse()):
+        path = str(prim.GetPath())
+        if prim.GetTypeName() == "PhysicsScene" or (prim.GetTypeName() == "OmniGraph" and (
+                path.startswith("/World/AMRs/") or path.startswith(ROS_READY_GRAPH))):
+            off.append(path)
+    for path in off:
+        p = stage.GetPrimAtPath(path)
+        if p.IsValid():
+            p.SetActive(False)
+    print(f"replay: physics and {len(off) - 1 if off else 0} robot / bridge graphs off", flush=True)
 
 
 # x0, x1, y0, y1 in world metres: the apron, stands, terminal, lots and forecourt (the SLAM map's extent)
@@ -698,11 +824,85 @@ def parse_args():
                      "camera at EX,EY,EZ looking at TX,TY,TZ")
     rec.add_argument("--record-stop-file", default=None, help="stop recording when this file exists")
     rec.add_argument("--record-max-seconds", type=float, default=600.0, help="stop after this much simulation time")
+    rep = parser.add_argument_group("replay of a recorded run (ROS-ready scenes, task T21)")
+    rep.add_argument("--replay", default=None, metavar="RUN_DIR",
+                     help="play a recorded run back (docs/results/<task>/<scenario>): robots follow their tracks, "
+                     "physics off; with --record, records the three views")
+    rep.add_argument("--replay-speed", type=float, default=4.0, help="times faster than the recorded simulation (4)")
+    rep.add_argument("--replay-from", type=float, default=0.0, help="start this many seconds into the run")
+    rep.add_argument("--replay-no-events", action="store_true", help="leave out the scenario's world events")
     args, _ = parser.parse_known_args()
+    if args.replay:
+        # the run's robots and the scenario's avatars, as the run had them
+        tracks, name = read_run(args.replay)
+        args._replay_tracks, args._replay_name = tracks, name
+        if args.robots is None:
+            args.robots = ",".join(str(int(n.rsplit("_", 1)[-1])) for n in sorted(tracks))
+        scen_file = WORKSPACE_ROOT / "src" / "amr_fleet_tasks" / "scenarios" / f"{name}.yaml" if name else None
+        if scen_file is not None and scen_file.is_file():
+            sc = yaml.safe_load(scen_file.read_text(encoding="utf-8"))
+            if args.avatars is None and not args.no_avatars:
+                if sc.get("avatars"):
+                    args.avatars = ",".join(sc["avatars"])
+                else:
+                    args.no_avatars = True
+            if not args.replay_no_events and args.scenario is None:
+                args.scenario = str(scen_file)
+        elif args.avatars is None:
+            args.no_avatars = True
+        if args.record and args.record_robot == 1 and "--record-robot" not in sys.argv:
+            args.record_robot = 0                           # follow the robot at work
     scene_path = Path(args.scene).expanduser().resolve()
     if not scene_path.is_file():
         parser.error(f"USD stage does not exist: {scene_path}")
     return args, scene_path
+
+
+def replay(stage, args, simulation_app, app_utils):
+    """--replay: play a recorded run back (see the module docstring)."""
+    global USE_PHYSX
+    import omni.timeline
+
+    USE_PHYSX = False
+    stop_physics_and_sensors(stage)
+    player = Replayer(stage, args._replay_tracks)
+    scenario = None
+    if args.scenario:
+        scenario = StageScenario(stage, args.scenario, args.scenario_log)
+        scenario.replay = True
+    speed, start = max(0.05, args.replay_speed), max(0.0, args.replay_from)
+    left = max(1.0, player.duration - start)
+    print(f"replay: {args.replay}: {len(player.robots)} robots ({', '.join(sorted(player.robots))}), "
+          f"{player.duration:.0f} s of simulation from {start:.0f} s at {speed:g}x"
+          f"{', scenario ' + args._replay_name if scenario else ''}", flush=True)
+
+    def on_update(t):                                   # t: seconds of the replay's own timeline
+        run_t = start + t * speed
+        player.update(run_t)
+        if scenario is not None:
+            scenario.update(run_t)
+
+    try:
+        if args.record:
+            args.record_max_seconds = left / speed
+            record(stage, args, simulation_app, on_update)
+            return
+        timeline = omni.timeline.get_timeline_interface()
+        app_utils.play()
+        t0 = None
+        while simulation_app.is_running():
+            simulation_app.update()
+            t = timeline.get_current_time()
+            t0 = t if t0 is None else t0
+            on_update(t - t0)
+            if start + (t - t0) * speed > player.duration + 5.0:
+                print("replay: end of the run (close the window, or keep looking around)", flush=True)
+                while simulation_app.is_running():
+                    simulation_app.update()
+                return
+    finally:
+        if scenario is not None:
+            scenario.finish()
 
 
 def main():
@@ -756,6 +956,8 @@ def main():
                       flush=True)
             print(f"Isaac Sim ROS 2 bridge ready: {len(robots)} robots; {ROS_READY_GRAPH} publishes /clock and "
                   "/<robot>/joint_states; each robot's graphs publish its LiDARs, odometry and /tf.", flush=True)
+            if args.replay:
+                return replay(stage, args, simulation_app, app_utils)
             if args.scenario:
                 scenario = StageScenario(stage, args.scenario, args.scenario_log)
             on_update = scenario.update if scenario is not None else None

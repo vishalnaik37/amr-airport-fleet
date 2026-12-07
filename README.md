@@ -713,6 +713,29 @@ Still open:
   (F3, F4).
 - **Re-assigning the task of a broken robot.** Open-RMF doesn't do this.
 
+### Replay in Omniverse (task T21)
+
+A recorded run can be played back in the Isaac Sim scene, with all its robots, the aircraft, the terminal and the
+scenario's people and obstacles. There is no physics, Nav2 or Open-RMF, so it can run faster than the original:
+the live runs reached only 0.14–0.36× real time.
+
+```bash
+tools/run_isaac_bridge.sh --replay docs/results/t16_tuning/avatar_in_path                 # Isaac Sim window, 4x
+tools/run_isaac_bridge.sh --replay docs/results/t16_tuning/belt_stopped_queue --replay-speed 10 --replay-from 200
+tools/run_isaac_bridge.sh --headless --replay docs/results/t16_tuning/avatar_in_path --record replay.mp4
+```
+
+How it works:
+- **Tracks:** each robot follows its Isaac Sim ground-truth track (`sim_events.jsonl`; older runs use the poses
+  Open-RMF got). It faces its direction of travel and turns on the spot where it stopped.
+- **Scenario events:** the obstacle and the walking person fire again when the robots reach them, as in the run.
+  In the T16 avatar_in_path replay, the closest approach to the person came out at 1.43 m; the run itself measured
+  1.42 m.
+- **Watching:** in the window, use the viewport camera. With `--record` you get the same three views as the runs
+  (chase, overhead, the whole airport from above).
+
+Not shown: the lift going up and down, and fleet-side events such as a stopped belt.
+
 ## Fleet dashboard (task T19)
 
 [src/amr-fleet-dashboard](src/amr-fleet-dashboard/README.md) is a React + Vite web dashboard (Node 18+, not a ROS
