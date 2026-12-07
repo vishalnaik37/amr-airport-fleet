@@ -37,7 +37,7 @@ crossovers_x: [-35.0, -5.0, 61.0]   # extra links Lane 2 -> Lane 1 (shorten retu
 
 # Stands: x = centre line between the stand's two painted lanes. Robots enter on the west lane (x - lane_offset,
 # from Lane 1 across Lane 2) and leave on the east lane (x + lane_offset, onto Lane 2). Names are the RMF task names
-# (flights.yaml); the scene's paint labels them the other way round (its Stand_A1 is at x 28-32).
+# (flights.yaml), and the same as the scene's painted stands (/World/AMR_Lanes/Stand_A1, B2, C3; swapped in the scene 7 Dec, T23).
 stands:
   - {name: A1, x: -56.4, kind: departure}   # aircraft /World/airplane_02 (centre x -62.3)
   - {name: B2, x: -11.1, kind: departure}   # aircraft /World/airplane_01 (centre x -17.1)
